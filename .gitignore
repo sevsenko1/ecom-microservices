@@ -1,2 +1,11 @@
 .env
 *.env
+# Observability & MinIO Data
+additionals/evaluate-prometheus/.data/
+**/.data/
+
+# Application Logs
+logs/
+*.log
+*.log.*
+*.gz
