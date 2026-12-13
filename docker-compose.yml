@@ -71,24 +71,200 @@ services:
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      # INTERNAL is for containers (kafka:29092), EXTERNAL for apps on the host (localhost:9092)
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
     networks:
       - backend
-#  rabbitmq:
-#    container_name: rabbitmq_container
-#    image: rabbitmq:3-management
-#    environment:
-#      RABBITMQ_DEFAULT_USER: guest
-#      RABBITMQ_DEFAULT_PASS: guest
-#    ports:
-#      - "5672:5672"   # RabbitMQ Message Broker
-#      - "15672:15672" # RabbitMQ Management UI (http://localhost:15672)
-#    networks:
-#      - backend
-#    restart: unless-stopped
+    # Restart if Kafka exits with "NodeExists" because Zookeeper still holds the old session
+    restart: unless-stopped
 
+  rabbitmq:
+    container_name: rabbitmq_container
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+      # Development only: let "guest" log in from other containers, not just from localhost
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-rabbit loopback_users []"
+    ports:
+      - "5672:5672"   # RabbitMQ Message Broker
+      - "15672:15672" # RabbitMQ Management UI (http://localhost:15672)
+    networks:
+      - backend
+    restart: unless-stopped
 
+  redis:
+    container_name: redis
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - backend
+    restart: unless-stopped
+
+  zipkin:
+    container_name: zipkin
+    image: openzipkin/zipkin
+    ports:
+      - "9411:9411"   # Zipkin UI (http://localhost:9411)
+    networks:
+      - backend
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Application services. They only start with the "app" profile:
+  #   docker compose --profile app up -d --build
+  # Without the profile, "docker compose up -d" starts the infrastructure only,
+  # so the services can still be run from the IDE.
+  # ---------------------------------------------------------------------------
+  configserver:
+    profiles: ["app"]
+    build: ./configserver
+    image: ecom/configserver
+    container_name: configserver
+    ports:
+      - "8888:8888"
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: guest
+      RABBITMQ_PASSWORD: guest
+      RABBITMQ_VHOST: /
+    depends_on:
+      - rabbitmq
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8888/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - backend
+
+  eureka:
+    profiles: ["app"]
+    build: ./eureka
+    image: ecom/eureka
+    container_name: eureka
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8761/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - backend
+
+  product:
+    profiles: ["app"]
+    build: ./product
+    # Retry until the config server is reachable (spring.config.import is optional)
+    restart: on-failure
+    image: ecom/product
+    container_name: product
+    ports:
+      - "8081:8081"
+    env_file:
+      - path: ./product/.env   # DB_USER, DB_PASSWORD
+        required: false
+    # "environment" wins over env_file, so the RabbitMQ settings below replace any
+    # cloud RabbitMQ settings in the .env files: the Docker stack is self-contained.
+    environment: &app-env
+      CONFIG_SERVER_URL: http://configserver:8888
+      EUREKA_URL: http://eureka:8761/eureka/
+      DB_HOST: postgres
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: guest
+      RABBITMQ_PASSWORD: guest
+      RABBITMQ_VHOST: /
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+    depends_on: &app-deps
+      configserver:
+        condition: service_healthy
+      eureka:
+        condition: service_healthy
+    networks:
+      - backend
+
+  user:
+    profiles: ["app"]
+    build: ./user
+    # Retry until the config server is reachable (spring.config.import is optional)
+    restart: on-failure
+    image: ecom/user
+    container_name: user
+    ports:
+      - "8082:8082"
+    env_file:
+      - path: ./user/.env
+        required: false
+    environment:
+      <<: *app-env
+      MONGO_URI: mongodb://mongo:27017/userdb   # the mongo container, not the host's MongoDB
+      KEYCLOAK_URL: http://keycloak:8080
+    depends_on: *app-deps
+    networks:
+      - backend
+
+  order:
+    profiles: ["app"]
+    build: ./order
+    # Retry until the config server is reachable (spring.config.import is optional)
+    restart: on-failure
+    image: ecom/order
+    container_name: order
+    ports:
+      - "8083:8083"
+    env_file:
+      - path: ./order/.env     # DB_USER, DB_PASSWORD
+        required: false
+    environment:
+      <<: *app-env
+      KAFKA_BROKERS: kafka:29092
+    depends_on: *app-deps
+    networks:
+      - backend
+
+  notification:
+    profiles: ["app"]
+    build: ./notification
+    # Retry until the config server is reachable (spring.config.import is optional)
+    restart: on-failure
+    image: ecom/notification
+    container_name: notification
+    environment:
+      KAFKA_BROKERS: kafka:29092
+    depends_on:
+      - kafka
+    networks:
+      - backend
+
+  gateway:
+    profiles: ["app"]
+    build: ./gateway
+    # Retry until the config server is reachable (spring.config.import is optional)
+    restart: on-failure
+    image: ecom/gateway
+    container_name: gateway
+    ports:
+      - "8080:8080"
+    environment:
+      <<: *app-env
+      EUREKA_SERVER_URL: http://eureka:8761
+      REDIS_HOST: redis
+      # Keep the issuer the browser sees; fetch the signing keys over the Docker network
+      KEYCLOAK_ISSUER_URI: http://localhost:8443/realms/ecom-app
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/ecom-app/protocol/openid-connect/certs
+    depends_on: *app-deps
+    networks:
+      - backend
 
 networks:
   backend:

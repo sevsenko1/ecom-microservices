@@ -1,0 +1,8 @@
+target/
+.idea/
+*.iml
+logs/
+.env
+*.env
+Dockerfile
+.dockerignore

@@ -54,6 +54,9 @@ management:
   tracing:
     sampling:
       probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_URL:http://localhost:9411/api/v2/spans}
 
 # Circuit breaker
 
@@ -76,4 +79,18 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8443/realms/ecom-app
+          # Tokens are issued to the browser via localhost:8443, so the issuer stays localhost.
+          # In Docker the gateway fetches signing keys from keycloak:8080 instead (KEYCLOAK_JWK_SET_URI).
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8443/realms/ecom-app}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8443/realms/ecom-app/protocol/openid-connect/certs}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true

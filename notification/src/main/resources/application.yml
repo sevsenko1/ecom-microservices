@@ -13,15 +13,15 @@ spring:
           content-type: application/json
           group: notification-group
       kafka:
-        binders:
-          brokers: localhost:9092
+        binder:
+          brokers: ${KAFKA_BROKERS:localhost:9092}
 
 #  rabbitmq:
 #    host: ${RABBITMQ_HOST:localhost}
 #    port: ${RABBITMQ_PORT:5672}
 #    username: ${RABBITMQ_USERNAME:guest}
 #    password: ${RABBITMQ_PASSWORD:guest}
-#    virtual-host: ${RABBITMQ_VHOST:guest}
+#    virtual-host: ${RABBITMQ_VHOST:/}
 #    connection-timeout: 30000
 server:
   port: 8084
