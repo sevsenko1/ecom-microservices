@@ -153,10 +153,19 @@ try {
         Write-Pass 'gateway is responding on 8080'
     } else { Write-Fail 'gateway is not responding on 8080 (see logs\smoke\gateway.out)' }
     $notifLog = "$LogDir\notification.out"
-    if (-not $NoStart) {
-        if (Wait-Until { (Test-Path $notifLog) -and (Select-String -Path $notifLog -Pattern 'Started NotificationApplication' -Quiet) } 120) {
-            Write-Pass 'notification started'
-        } else { Write-Fail 'notification did not start (see logs\smoke\notification.out)' }
+    # Where to read the notification log: our own log file, or the container when running in Docker
+    $script:NotifSource = $null
+    if (-not $NoStart) { $script:NotifSource = 'file' }
+    elseif ((docker ps --filter 'name=^notification$' --format '{{.Names}}' 2>$null) -eq 'notification') { $script:NotifSource = 'docker' }
+    function Test-NotificationLog([string]$pattern) {
+        if ($script:NotifSource -eq 'file') { return (Test-Path $notifLog) -and (Select-String -Path $notifLog -Pattern $pattern -Quiet) }
+        if ($script:NotifSource -eq 'docker') { return [bool]((docker logs notification 2>&1 | Out-String) -match $pattern) }
+        return $false
+    }
+    if ($script:NotifSource) {
+        if (Wait-Until { Test-NotificationLog 'Started NotificationApplication' } 120) {
+            Write-Pass "notification started ($($script:NotifSource) log)"
+        } else { Write-Fail "notification did not start ($($script:NotifSource) log)" }
     }
 
     # ------------------------------------------------------------------ config server
@@ -189,7 +198,8 @@ try {
     $users = Invoke-Http GET 'http://localhost:8082/api/users'
     $userId = $null
     if ($users.Status -eq 200) {
-        $list = @($users.Body | ConvertFrom-Json)
+        # Pipe through ForEach-Object so an empty JSON array gives 0 items, not 1 (PowerShell 5.1)
+        $list = @($users.Body | ConvertFrom-Json | ForEach-Object { $_ })
         Write-Pass "user-service lists users ($($list.Count))"
         if ($list.Count -gt 0) { $userId = [string]$list[0].id }
     } else { Write-Fail "GET /api/users returned $($users.Status)" }
@@ -208,7 +218,14 @@ try {
         Write-Fail 'no existing user to order with; create one through the app and rerun'
     } elseif ($productId) {
         $h = @{ 'X-User-ID' = $userId }
-        $cart = Invoke-Http POST 'http://localhost:8083/api/cart' @{ productId = $productId; quantity = 1 } $h
+        # Right after startup the order service may not yet see product-service in its Eureka
+        # cache (refreshed every 30s) and answers 400; keep trying for a while.
+        $cart = $null
+        Wait-Until {
+            $script:cart = Invoke-Http POST 'http://localhost:8083/api/cart' @{ productId = $productId; quantity = 1 } $h
+            $script:cart.Status -in 200, 201
+        } 90 | Out-Null
+        $cart = $script:cart
         if ($cart.Status -eq 201 -or $cart.Status -eq 200) { Write-Pass "added to cart (user $userId)" } else { Write-Fail "POST /api/cart returned $($cart.Status)" }
 
         $order = Invoke-Http POST 'http://localhost:8083/api/orders' $null $h
@@ -217,9 +234,9 @@ try {
             if ($orderId) { Write-Pass "order created (id $orderId)" } else { Write-Fail "order created ($($order.Status)) but the response has no order id" }
             if (-not $orderId) {
                 Write-Host '  (skipping the Kafka check: no order id to look for)'
-            } elseif ($NoStart) {
-                Write-Host '  (check the notification log yourself: services were not started by this script)'
-            } elseif (Wait-Until { Select-String -Path $notifLog -Pattern "Received order created event for order : $orderId\b" -Quiet } 60) {
+            } elseif (-not $script:NotifSource) {
+                Write-Host '  (check the notification log yourself: it is not reachable from this script)'
+            } elseif (Wait-Until { Test-NotificationLog "Received order created event for order : $orderId\b" } 60) {
                 Write-Pass 'notification received the Kafka event'
             } else { Write-Fail "notification did not log order $orderId within 60s" }
         } else { Write-Fail "POST /api/orders returned $($order.Status)" }

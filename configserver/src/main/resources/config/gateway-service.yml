@@ -79,7 +79,10 @@ spring:
     oauth2:
       resourceserver:
         jwt:
+          # Tokens are issued to the browser via localhost:8443, so the issuer stays localhost.
+          # In Docker the gateway fetches signing keys from keycloak:8080 instead (KEYCLOAK_JWK_SET_URI).
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8443/realms/ecom-app}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8443/realms/ecom-app/protocol/openid-connect/certs}
   data:
     redis:
       host: ${REDIS_HOST:localhost}
