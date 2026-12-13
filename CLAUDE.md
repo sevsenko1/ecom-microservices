@@ -22,7 +22,7 @@ gateway, user, product and order import their config from the config server
 ## Infrastructure
 
 - `docker-compose.yml` (root): PostgreSQL, pgAdmin, Keycloak (host port 8443 → 8080), MongoDB,
-  Zookeeper, Kafka. RabbitMQ is commented out. Redis and Zipkin are not in it.
+  Zookeeper, Kafka, RabbitMQ (management UI on 15672), Redis, Zipkin (UI on 9411).
 - `additionals/evaluate-loki`, `additionals/evaluate-prometheus`: observability stacks (Loki, Prometheus, Grafana).
 - `additionals/keycloak/keycloak-backup`: Keycloak realm backup (`ecom-app`).
 
@@ -40,7 +40,7 @@ Set these to container names when running in Docker.
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` | product, order | `localhost`, `5432`, –, – |
 | `MONGO_URI` | user | – |
 | `KAFKA_BROKERS` | order, notification | `localhost:9092` |
-| `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD`, `RABBITMQ_VHOST` | configserver, user, product | `localhost`, `5672`, `guest`, `guest`, `guest` |
+| `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD`, `RABBITMQ_VHOST` | configserver, user, product | `localhost`, `5672`, `guest`, `guest`, `/` |
 | `REDIS_HOST`, `REDIS_PORT` | gateway | `localhost`, `6379` |
 | `KEYCLOAK_ISSUER_URI` | gateway | `http://localhost:8443/realms/ecom-app` |
 | `KEYCLOAK_URL` | user | `http://localhost:8443` |
