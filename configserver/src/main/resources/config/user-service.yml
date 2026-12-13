@@ -26,11 +26,14 @@ management:
   tracing:
     sampling:
       probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_URL:http://localhost:9411/api/v2/spans}
 
 eureka:
   client:
     serviceUrl:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
     register-with-eureka: true
     fetch-registry: true
   instance:
@@ -50,7 +53,7 @@ keycloak:
   admin:
     username: user
     password: user
-    server-url: http://localhost:8443
+    server-url: ${KEYCLOAK_URL:http://localhost:8443}
     realm: ecom-app
     client-id: admin-cli
     client-uid: b2e01c71-dfbb-450c-ad0a-a71ba93daace

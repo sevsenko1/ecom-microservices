@@ -13,8 +13,8 @@ spring:
           content-type: application/json
           group: notification-group
       kafka:
-        binders:
-          brokers: localhost:9092
+        binder:
+          brokers: ${KAFKA_BROKERS:localhost:9092}
 
 #  rabbitmq:
 #    host: ${RABBITMQ_HOST:localhost}

@@ -14,7 +14,7 @@ spring:
     config:
       server:
         native:
-          search-locations: file:///C:\Users\sevke\OneDrive\Masaüstü\SpringBoot\ecom-microservices\configserver\src\main\resources\config\
+          search-locations: ${CONFIG_SEARCH_LOCATIONS:classpath:/config/}
 
 
 server:
