@@ -50,6 +50,7 @@ Set these to container names when running in Docker.
 | `KEYCLOAK_ISSUER_URI` | gateway | `http://localhost:8443/realms/ecom-app` |
 | `KEYCLOAK_JWK_SET_URI` | gateway | `http://localhost:8443/realms/ecom-app/protocol/openid-connect/certs` |
 | `KEYCLOAK_URL` | user | `http://localhost:8443` |
+| `KEYCLOAK_ADMIN_USERNAME`, `KEYCLOAK_ADMIN_PASSWORD` | user (Keycloak Admin API) | – (set in `user/.env`) |
 | `ZIPKIN_URL` | gateway, user, product, order | `http://localhost:9411/api/v2/spans` |
 
 The config server reads configs from the classpath, so editing a file under `config/` needs
@@ -73,7 +74,16 @@ Local vs Docker:
   the local `rabbitmq` container (guest/guest, vhost `/`), and `user` uses the `mongo` container.
   The Docker MongoDB starts empty; the smoke test needs one user in it (seeded as `smoke-test@example.com`).
 
+Security rules (gateway `SecurityConfig`):
+- `GET /api/products/**`: `USER` or `PRODUCT`; product create/update/delete: `PRODUCT` only.
+- `/api/orders/**`, `/api/cart/**`: `ORDER` or `USER`. `/api/users/**`: `USER`.
+- `GET /actuator/health` is public; health details need a token.
+- Actuator exposure: services `health,info,prometheus`, gateway `health,info`, configserver `health,info,busrefresh`.
+
 Docker notes:
+- Every published port is bound to `127.0.0.1`, so nothing is reachable from other machines on the network.
+- The Docker MongoDB is published on host port `27018`, because `127.0.0.1:27017` belongs to the MongoDB
+  installed on Windows (used when running from the IDE). Containers still use `mongo:27017`.
 - Each service has a multi-stage `Dockerfile` (JDK build stage, JRE runtime, layered jar, non-root user).
 - Kafka has two listeners: `kafka:29092` for containers, `localhost:9092` for the host.
 - The gateway validates tokens against issuer `localhost:8443` (what the browser sees) but fetches
