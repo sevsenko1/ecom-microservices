@@ -22,7 +22,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: "*"
+        include: health,info,prometheus
   tracing:
     sampling:
       probability: 1.0
@@ -51,8 +51,8 @@ logging:
 
 keycloak:
   admin:
-    username: user
-    password: user
+    username: ${KEYCLOAK_ADMIN_USERNAME}
+    password: ${KEYCLOAK_ADMIN_PASSWORD}
     server-url: ${KEYCLOAK_URL:http://localhost:8443}
     realm: ecom-app
     client-id: admin-cli

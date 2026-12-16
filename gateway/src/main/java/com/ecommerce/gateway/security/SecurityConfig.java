@@ -3,6 +3,7 @@ package com.ecommerce.gateway.security;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
@@ -27,7 +28,11 @@ public class SecurityConfig {
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchange -> exchange
 
-                        .pathMatchers("/api/products/**").hasAnyRole("PRODUCT", "USER")
+                        // Liveness for Docker/monitoring; details stay hidden without a token.
+                        .pathMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        // Everyone signed in can browse products; only product managers can change them.
+                        .pathMatchers(HttpMethod.GET, "/api/products/**").hasAnyRole("PRODUCT", "USER")
+                        .pathMatchers("/api/products/**").hasRole("PRODUCT")
                         .pathMatchers("/api/orders/**", "/api/cart/**").hasAnyRole("ORDER", "USER")
                         .pathMatchers("/api/users/**").hasRole("USER")
                         .anyExchange().authenticated())
