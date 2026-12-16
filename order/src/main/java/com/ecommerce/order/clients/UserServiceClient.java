@@ -9,6 +9,7 @@ import org.springframework.web.service.annotation.HttpExchange;
 @HttpExchange
 public interface UserServiceClient {
 
-    @GetExchange("/api/users/{id}")
-    UserResponse getUserDetails(@PathVariable String id);
+    /** The order service identifies users by their Keycloak id (the JWT subject). */
+    @GetExchange("/api/users/keycloak/{keycloakId}")
+    UserResponse getUserDetails(@PathVariable String keycloakId);
 }

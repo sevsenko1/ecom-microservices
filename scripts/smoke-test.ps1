@@ -201,7 +201,10 @@ try {
         # Pipe through ForEach-Object so an empty JSON array gives 0 items, not 1 (PowerShell 5.1)
         $list = @($users.Body | ConvertFrom-Json | ForEach-Object { $_ })
         Write-Pass "user-service lists users ($($list.Count))"
-        if ($list.Count -gt 0) { $userId = [string]$list[0].id }
+        # Cart and order identify the caller by the Keycloak id (the JWT subject that the gateway puts
+        # in X-User-ID), so only users that have one can order.
+        $withKc = @($list | Where-Object { $_.keycloakId })
+        if ($withKc.Count -gt 0) { $userId = [string]$withKc[0].keycloakId }
     } else { Write-Fail "GET /api/users returned $($users.Status)" }
 
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -215,14 +218,14 @@ try {
     } else { Write-Fail "POST /api/products returned $($created.Status)" }
 
     if (-not $userId) {
-        Write-Fail 'no existing user to order with; create one through the app and rerun'
+        Write-Fail 'no user with a keycloakId to order with; create one through POST /api/users and rerun'
     } elseif ($productId) {
         $h = @{ 'X-User-ID' = $userId }
         # Right after startup the order service may not yet see product-service in its Eureka
         # cache (refreshed every 30s) and answers 400; keep trying for a while.
         $cart = $null
         Wait-Until {
-            $script:cart = Invoke-Http POST 'http://localhost:8083/api/cart' @{ productId = $productId; quantity = 1 } $h
+            $script:cart = Invoke-Http POST 'http://localhost:8083/api/cart' @{ productId = $productId; quantity = 2 } $h
             $script:cart.Status -in 200, 201
         } 90 | Out-Null
         $cart = $script:cart
@@ -230,8 +233,12 @@ try {
 
         $order = Invoke-Http POST 'http://localhost:8083/api/orders' $null $h
         if ($order.Status -eq 201 -or $order.Status -eq 200) {
-            $orderId = if ($order.Body) { [string]($order.Body | ConvertFrom-Json).id } else { '' }
+            $orderBody = if ($order.Body) { $order.Body | ConvertFrom-Json } else { $null }
+            $orderId = if ($orderBody) { [string]$orderBody.id } else { '' }
             if ($orderId) { Write-Pass "order created (id $orderId)" } else { Write-Fail "order created ($($order.Status)) but the response has no order id" }
+            # 2 x 10.5: the cart must use the product's real price and multiply by quantity
+            if ($orderBody -and [decimal]$orderBody.totalAmount -eq 21) { Write-Pass 'order total is price x quantity (21.00)' }
+            elseif ($orderBody) { Write-Fail "order total is $($orderBody.totalAmount), expected 21.00" }
             if (-not $orderId) {
                 Write-Host '  (skipping the Kafka check: no order id to look for)'
             } elseif (-not $script:NotifSource) {

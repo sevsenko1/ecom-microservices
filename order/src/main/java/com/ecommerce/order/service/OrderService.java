@@ -46,8 +46,8 @@ public class OrderService {
         //calculate total price
 
         BigDecimal totalPrice= cartItems.stream()
-                .map(CartItem::getPrice)
-                .reduce(BigDecimal.ZERO,BigDecimal::add); // now we have total price
+                .map(item -> item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
+                .reduce(BigDecimal.ZERO,BigDecimal::add); // sum of unit price x quantity
         //create order
 
         Order order=new Order();
