@@ -16,6 +16,11 @@ project with its own `mvnw` (there is no parent POM).
 | order | 8083 | Cart and orders. Calls user/product through `@LoadBalanced` RestClient + HTTP interfaces; publishes `OrderCreatedEvent` to Kafka (`createOrder-out-0` → `order.exchange`) | PostgreSQL, Kafka, Eureka |
 | notification | 8084 | Consumes `order.exchange` from Kafka (`orderCreated` function). Does not use the config server | Kafka |
 
+Caller identity: cart and order read the user from the `X-User-ID` header. The gateway
+(`UserIdHeaderFilter`) removes any client-sent `X-User-ID` and sets it to the JWT subject,
+i.e. the Keycloak user id. The order service looks users up by that id through
+`GET /api/users/keycloak/{keycloakId}`, so a user can only order if their MongoDB record has a `keycloakId`.
+
 gateway, user, product and order import their config from the config server
 (`spring.config.import`). Their own `application.yml` only holds the app name.
 

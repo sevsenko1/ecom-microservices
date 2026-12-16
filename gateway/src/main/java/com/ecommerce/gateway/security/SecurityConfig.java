@@ -28,7 +28,7 @@ public class SecurityConfig {
                 .authorizeExchange(exchange -> exchange
 
                         .pathMatchers("/api/products/**").hasAnyRole("PRODUCT", "USER")
-                        .pathMatchers("/api/orders/**").hasAnyRole("ORDER", "USER")
+                        .pathMatchers("/api/orders/**", "/api/cart/**").hasAnyRole("ORDER", "USER")
                         .pathMatchers("/api/users/**").hasRole("USER")
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth2 ->
