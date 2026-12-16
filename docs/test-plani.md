@@ -1,0 +1,133 @@
+# Test planı ve kaydı
+
+Bu dosya projenin testlerini planlar ve yazılan her testi kayıt altına alır. Testler birlikte
+yazılıyor: her yeni test türünün **ilk örneğini Claude** yazıp açıklıyor, **sonrakileri sen**
+yazıyorsun, Claude inceliyor.
+
+- `[x]` yazıldı ve geçiyor, `[ ]` sırada.
+- **Kim:** `Claude` (örnek, açıklamalı) ya da `Sen` (alıştırma).
+- **Neyi korur:** testin hangi hatanın geri gelmesini engellediği (ayrıntılar
+  [inceleme-kaydi.md](inceleme-kaydi.md) dosyasında).
+
+## Nasıl test yazıyoruz (kurallar)
+
+1. **İsim:** `metot_durum_beklenenSonuç`, örneğin `addToCart_notEnoughStock_returnsFalseAndSavesNothing`.
+   Test kırıldığında adından neyin bozulduğu anlaşılmalı.
+2. **Yapı:** her test `// Given` (hazırlık), `// When` (eylem), `// Then` (kontrol) bölümlerinden oluşur.
+3. **Tek davranış:** bir test tek bir şeyi kontrol eder.
+4. **Sadece kontrol ettiğin şey test sonucunu belirlemeli.** Geri kalan her şey "yolunda" olarak
+   hazırlanır. (Ders: stok testi, kullanıcı kontrolü yüzünden yanlış sebepten geçiyordu.)
+5. **Kırmızıyı gör:** her yeni testten sonra kodu bilerek boz, testin kırıldığını gör, geri al.
+6. **Davranışı test et, nasıl yapıldığını değil:** "fiyat doğru mu?" diye sor, "hangi gizli metot
+   kaç kere çağrıldı?" diye sorma.
+
+## Kopya kâğıdı
+
+| Ne yapmak istiyorum | Nasıl |
+|---|---|
+| Sahte nesne (mock) | Alana `@Mock`, test edilen sınıfa `@InjectMocks`, sınıfa `@ExtendWith(MockitoExtension.class)` |
+| Sahte nesne şunu döndürsün | `when(mock.metot(arg)).thenReturn(değer);` |
+| Sahte nesne hata fırlatsın | `when(mock.metot(arg)).thenThrow(new RuntimeException());` |
+| Kullanılmayabilecek bir senaryo | `lenient().when(...)` |
+| Metot çağrıldı mı? | `verify(mock).metot(arg);` |
+| Metot hiç çağrılmadı mı? | `verify(mock, never()).metot(any());` |
+| Metoda ne gönderildi? | `ArgumentCaptor<Tip> c = ArgumentCaptor.forClass(Tip.class); verify(mock).metot(c.capture()); c.getValue()` |
+| Değer kontrolü | `assertThat(x).isTrue() / isFalse() / isEqualTo(y) / isNull()` |
+| Para (`BigDecimal`) kontrolü | `assertThat(fiyat).isEqualByComparingTo("10.50")`, `isEqualTo` değil |
+| Hata fırlatılmalı | `assertThatThrownBy(() -> servis.metot()).isInstanceOf(XException.class);` |
+
+Çalıştırma: IntelliJ'de metodun ya da sınıfın yanındaki yeşil ▶. Komut satırında:
+`cd <servis>; .\mvnw.cmd test "-Dtest=SinifAdiTest"`.
+
+## Aşama 1: Unit testler (JUnit 5 + Mockito)
+
+Spring, veritabanı ya da ağ yok. Hızlı ve çok sayıda. Yeni kavramlar: mock, stub, verify, ArgumentCaptor.
+
+### order: `CartService` (`CartServiceTest`)
+- [x] Yeni ürün sepete gerçek fiyatla eklenir. **Claude.** Neyi korur: sabit 1000.00 fiyat hatası.
+- [x] Sepette olan ürün eklenince adet artar, fiyat güncellenir. **Claude.**
+- [x] Stok yetmezse `false` döner, hiçbir şey kaydedilmez. **Sen.**
+- [x] Kullanıcı bulunamazsa `false` döner, hiçbir şey kaydedilmez. **Sen.**
+- [ ] Sepetten ürün silme: ürün sepetteyse silinir ve `true`, değilse `false`. **Sen.**
+
+### order: `OrderService` (`OrderServiceTest`)
+- [ ] Sepet boşsa sipariş oluşmaz, stok da istenmez. **Sen.**
+- [ ] Toplam `fiyat × adet` toplamıdır, sipariş kaydedilir, Kafka olayı gönderilir. **Claude.**
+  Neyi korur: toplamda adedin yok sayılması.
+- [ ] Stok yetmezse 409 fırlatılır, sipariş kaydedilmez, sepet silinmez. **Claude** (yeni kavram:
+  `assertThatThrownBy`). Neyi korur: stoktan fazla satış.
+- [ ] Sipariş kaydı başarısız olursa ayrılan stok iade edilir. **Sen** (yeni kavram: `thenThrow`).
+- [ ] Sipariş kaydedildikten sonra sepet temizlenir. **Sen.**
+
+### product: `ProductService` (`ProductServiceTest`)
+- [ ] Boş liste ile stok ayırma 400 verir. **Sen.**
+- [ ] Sıfır ya da negatif adet 400 verir, repository'ye hiç gidilmez. **Sen.** Neyi korur: "düşür"
+  isteğinin stoğu artırması.
+- [ ] Repository 0 dönerse (stok yetmedi) `InsufficientStockException` fırlatılır. **Claude.**
+- [ ] Ürünler id sırasıyla işlenir (deadlock'a karşı). **Claude** (yeni kavram: `InOrder`).
+- [ ] Ürün silme, ürünü veritabanından silmez, `active=false` yapar. **Sen.**
+- [ ] Olmayan ürün istenince boş sonuç döner. **Sen.**
+
+### user: `UserService` (`UserServiceTest`)
+- [ ] Keycloak id ile kullanıcı bulunur / bulunamaz. **Sen.** Neyi korur: kimlik düzeltmesi (PR #17).
+- [ ] Kayıtta önce Keycloak'ta kullanıcı açılır, Mongo'ya Keycloak id'si ile kaydedilir. **Claude.**
+- [ ] Olmayan kullanıcı güncellenmek istenince `false` döner. **Sen.**
+
+### gateway: `UserIdHeaderFilter` (`UserIdHeaderFilterTest`)
+- [ ] İstemcinin gönderdiği `X-User-ID` silinir, yerine token'daki `sub` konur. **Claude**
+  (yeni kavram: reaktif kod, `StepVerifier`). Neyi korur: başkası adına sipariş açığı.
+- [ ] Token yoksa `X-User-ID` hiç gönderilmez. **Sen.**
+
+### notification
+Test yazmıyoruz: servis sadece gelen olayı loga yazıyor, test edilecek bir mantık yok.
+"Her şeyin testi yazılmaz, mantığı olan yerin testi yazılır." Mülakatta da söylenebilir.
+
+## Aşama 2: Web katmanı testleri (`@WebMvcTest` + `MockMvc`)
+
+Sadece controller katmanı ayağa kalkar: URL, JSON, HTTP durum kodları. Servisler yine mock.
+
+- [ ] `ProductController`: ürün oluşturma 201 ve gövdesi, olmayan ürün 404, stok yetmezse 409. **Claude.**
+- [ ] `ProductController`: negatif adet 400. **Sen.**
+- [ ] `CartController`: `X-User-ID` başlığı yoksa 400. **Sen.**
+- [ ] `OrderController`: başarılı sipariş 201 ve gövdede sipariş id'si; boş sepet 400. **Sen.**
+  Neyi korur: 201 dönüp gövdenin boş gelmesi.
+- [ ] Gateway güvenlik kuralları (`WebTestClient` + sahte JWT): token yoksa 401; `USER` ürün okur,
+  ürün ekleyemez (403); `/actuator/health` token istemez. **Claude.** Neyi korur: PR #18 rol kuralları.
+
+## Aşama 3: Entegrasyon testleri (Testcontainers)
+
+Test sırasında gerçek PostgreSQL / MongoDB konteyneri açılır. Yavaş ama gerçekçi.
+
+- [ ] `ProductRepository.decreaseStock`: stok yeterli, stok yetersiz, ürün pasif. **Claude.**
+- [ ] **Aynı anda sipariş:** stoğu 1 olan ürüne aynı anda 10 ayırma isteği → sadece biri başarılı,
+  stok 0. **Claude.** Neyi korur: stoktan fazla satış. Projenin en öğretici testi.
+- [ ] `UserRepository.findByKeycloakId` (MongoDB konteyneri). **Sen.**
+- [ ] (İsteğe bağlı) Sipariş verilince Kafka'ya olay gidiyor mu (Kafka konteyneri).
+
+## Aşama 4: Kurs testlerini düzeltmek
+
+- [ ] Her serviste kurstan kalan `contextLoads` testleri var. Bunlar config server, Eureka ve
+  veritabanı açık değilse kırılıyor; CI'da kesin kırılırlar. Seçenekler: silmek ya da test
+  profilinde config server ve Eureka'yı kapatıp veritabanını Testcontainers ile vermek.
+  Karar bu aşamaya gelince.
+
+## Aşama 5: CI ve raporlama
+
+- [ ] GitHub Actions: her PR'da her servis için `mvnw verify`.
+- [ ] Mockito'nun Java 21 uyarısını kaldırmak (Surefire `argLine` ayarı).
+- [ ] JaCoCo ile test kapsama raporu. Hedef bir yüzde değil, neyin test edilmediğini görmek.
+- [ ] README'ye CI rozeti ve test sayısı.
+
+## Kayıt
+
+### 16 Aralık 2026
+- `order` servisine ilk unit testler eklendi: `CartServiceTest`, 4 test, hepsi geçiyor.
+- İlk iki testi Claude yazdı (fiyat ve adet). Stok yetersiz ve kullanıcı bulunamadı testlerini sen yazdın.
+- **Öğrenilenler:**
+  - Mock (sahte nesne), `when/thenReturn`, `verify`, `never()`, `ArgumentCaptor`, `isEqualByComparingTo`.
+  - Bir testin kırmızı olduğunu görmek: sabit 1000 fiyatı geri konunca test "10.50 bekliyordum, 1000.0 geldi" dedi.
+  - **Yanlış sebepten geçen test:** stok kontrolü bozulduğunda stok testi yine yeşildi, çünkü
+    kullanıcı mock'u `null` dönüyor ve kod başka bir yerden reddediyordu. Çözüm: kullanıcıyı
+    "var" olarak hazırlamak (`lenient()`), böylece testi kırabilecek tek şey stok kontrolü oldu.
+  - IntelliJ çıktısındaki Mockito/Java uyarıları hata değil; test sonucu yeşil tik ve
+    "tests passed" satırından okunur.
