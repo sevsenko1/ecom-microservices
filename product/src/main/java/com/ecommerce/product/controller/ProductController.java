@@ -2,6 +2,7 @@ package com.ecommerce.product.controller;
 
 import com.ecommerce.product.dto.ProductRequest;
 import com.ecommerce.product.dto.ProductResponse;
+import com.ecommerce.product.dto.StockItem;
 import com.ecommerce.product.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -63,6 +64,24 @@ public class ProductController {
         return deleted ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
 
 
+    }
+
+    /**
+     * Called by order-service (through Eureka, not the gateway) when an order is placed.
+     * 204 if every item was reserved; 409 if any product is short, and then nothing is reserved.
+     * Through the gateway this needs the PRODUCT role like every other write.
+     */
+    @PostMapping("/stock/reserve")
+    public ResponseEntity<Void> reserveStock(@RequestBody List<StockItem> items) {
+        productService.reserveStock(items);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Gives reserved stock back, e.g. when order-service could not save the order. */
+    @PostMapping("/stock/release")
+    public ResponseEntity<Void> releaseStock(@RequestBody List<StockItem> items) {
+        productService.releaseStock(items);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping ("/search")
