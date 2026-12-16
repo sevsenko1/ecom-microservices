@@ -42,7 +42,8 @@ function Test-Port([int]$port) {
 
 function Invoke-Http([string]$method, [string]$url, $body = $null, [hashtable]$headers = @{}) {
     $params = @{ Method = $method; Uri = $url; Headers = $headers; UseBasicParsing = $true; TimeoutSec = 30 }
-    if ($null -ne $body) { $params.Body = ($body | ConvertTo-Json -Depth 5); $params.ContentType = 'application/json' }
+    # -InputObject (not the pipeline) keeps a one-item array a JSON array
+    if ($null -ne $body) { $params.Body = (ConvertTo-Json -InputObject $body -Depth 5); $params.ContentType = 'application/json' }
     try {
         $r = Invoke-WebRequest @params
         return [pscustomobject]@{ Status = [int]$r.StatusCode; Body = $r.Content }
@@ -247,6 +248,20 @@ try {
                 Write-Pass 'notification received the Kafka event'
             } else { Write-Fail "notification did not log order $orderId within 60s" }
         } else { Write-Fail "POST /api/orders returned $($order.Status)" }
+
+        # Stock: created with 5, the order took 2
+        $stock = { [int]((Invoke-Http GET "http://localhost:8081/api/products/$productId").Body | ConvertFrom-Json).stockQuantity }
+        $left = & $stock
+        if ($left -eq 3) { Write-Pass 'order decreased the stock (5 -> 3)' } else { Write-Fail "stock is $left after the order, expected 3" }
+
+        $tooMany = Invoke-Http POST 'http://localhost:8081/api/products/stock/reserve' @(@{ productId = $productId; quantity = 999 })
+        $after = & $stock
+        if ($tooMany.Status -eq 409 -and $after -eq 3) { Write-Pass 'reserving more than the stock is refused (409) and changes nothing' }
+        else { Write-Fail "reserving 999 returned $($tooMany.Status), stock is now $after (expected 409 and 3)" }
+
+        $negative = Invoke-Http POST 'http://localhost:8081/api/products/stock/reserve' @(@{ productId = $productId; quantity = -5 })
+        if ($negative.Status -eq 400 -and (& $stock) -eq 3) { Write-Pass 'a negative quantity is refused (400)' }
+        else { Write-Fail "reserving -5 returned $($negative.Status) (expected 400)" }
     }
 
     if ($productId) {

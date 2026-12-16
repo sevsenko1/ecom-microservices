@@ -4,7 +4,7 @@
 
 - [x] **Kullanıcı kimliği istemciden geliyor.** Sepet ve sipariş uçları `X-User-ID` başlığına güveniyor; herkes başka birinin sepetine ekleyip onun adına sipariş verebilir. Kullanıcı kimliği JWT'den (`sub`) alınmalı: gateway token'dan okuyup başlığı kendisi eklemeli, istemcinin gönderdiği başlığı silmeli.
 - [x] **Sepette fiyat sabit 1000.00.** `CartService` ürünün gerçek fiyatını kullanmıyor; sipariş toplamı yanlış hesaplanıyor (`productResponse.getPrice()` kullanılmalı, toplam `fiyat × adet` olmalı).
-- [ ] **Stok düşmüyor.** Sipariş verildiğinde ürün stoğu azalmıyor, sipariş anında stok yeniden kontrol edilmiyor.
+- [x] **Stok düşmüyor.** Sipariş verilirken stok tek bir SQL cümlesiyle ayrılıyor; yetmezse sipariş 409 ile reddediliyor, sipariş kaydedilemezse stok geri veriliyor. Ayrıntılar `docs/inceleme-kaydi.md` 4. aşamada.
 - [x] **Her `USER` ürün ekleyip silebiliyor.** Ürün okuma `USER` ve `PRODUCT` rolüne, ekleme/güncelleme/silme sadece `PRODUCT` rolüne açık. `/api/cart/**` artık `ORDER`/`USER` istiyor.
 - [x] **Actuator her şeyi açıyor.** Servisler sadece `health`, `info`, `prometheus`; gateway `health`, `info`; config server `health`, `info`, `busrefresh` açıyor. Gateway'in `/actuator/health` ucu token istemiyor, detayları ise sadece token ile görünüyor.
 - [x] **Keycloak admin şifresi YAML'da.** `KEYCLOAK_ADMIN_USERNAME` / `KEYCLOAK_ADMIN_PASSWORD` ortam değişkenlerine (`user/.env`) taşındı.
@@ -26,6 +26,8 @@
 - [ ] Kurs kalıntıları: `JWTAuthFilter` (kullanılmıyor), `/api/products/simulate`, `UserController`'daki her seviyeden log satırları, yorum satırındaki eski kodlar.
 - [ ] `OrderCreatedEvent` ve DTO'lar servisler arasında kopyalanmış; ortak bir sözleşme modülü ya da en azından sürümlü şema.
 - [ ] Sipariş kaydı ile Kafka'ya olay gönderimi aynı işlemde değil; servis arada çökerse olay kaybolur (Transactional Outbox deseni).
+- [ ] Stok ayırtma senkron HTTP ile yapılıyor; iade de başarısız olursa stok elle düzeltilmeli, zaman aşımında stoğun düşülüp düşülmediği bilinmiyor. İleride olay tabanlı saga (Kafka) ile değiştirilebilir.
+- [ ] Sipariş iptali yok; eklenirse stoğu `/api/products/stock/release` ile geri vermeli.
 - [ ] Veritabanı şeması `ddl-auto: update` ile yönetiliyor; Flyway/Liquibase migration'larına geçilmeli.
 
 ## Öncelik 3: Altyapı ve Docker

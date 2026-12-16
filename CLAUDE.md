@@ -21,6 +21,10 @@ Caller identity: cart and order read the user from the `X-User-ID` header. The g
 i.e. the Keycloak user id. The order service looks users up by that id through
 `GET /api/users/keycloak/{keycloakId}`, so a user can only order if their MongoDB record has a `keycloakId`.
 
+Stock: when an order is placed, order-service reserves stock through product-service
+(`POST /api/products/stock/reserve`, all items or none, 409 if short) before saving the order,
+and releases it (`/stock/release`) if saving fails.
+
 gateway, user, product and order import their config from the config server
 (`spring.config.import`). Their own `application.yml` only holds the app name.
 
