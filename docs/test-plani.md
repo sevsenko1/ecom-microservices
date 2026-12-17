@@ -98,13 +98,14 @@ Test yazmıyoruz: servis sadece gelen olayı loga yazıyor, test edilecek bir ma
 
 Sadece controller katmanı ayağa kalkar: URL, JSON, HTTP durum kodları. Servisler yine mock.
 
-- [ ] `ProductController`: ürün oluşturma 201 ve gövdesi, olmayan ürün 404, stok yetmezse 409. **Claude.**
-- [ ] `ProductController`: negatif adet 400. **Sen.**
-- [ ] `CartController`: `X-User-ID` başlığı yoksa 400. **Sen.**
-- [ ] `OrderController`: başarılı sipariş 201 ve gövdede sipariş id'si; boş sepet 400. **Sen.**
+- [x] `ProductController`: ürün oluşturma 201 ve gövdesi, olmayan ürün 404, stok yetmezse 409. **Claude.**
+- [x] `ProductController`: negatif adet 400. **Sen.**
+- [x] `CartController`: `X-User-ID` başlığı yoksa 400. **Sen.**
+- [x] `OrderController`: başarılı sipariş 201 ve gövdede sipariş id'si; boş sepet 400. **Sen.**
   Neyi korur: 201 dönüp gövdenin boş gelmesi.
-- [ ] Gateway güvenlik kuralları (`WebTestClient` + sahte JWT): token yoksa 401; `USER` ürün okur,
-  ürün ekleyemez (403); `/actuator/health` token istemez. **Claude.** Neyi korur: PR #18 rol kuralları.
+- [x] Gateway güvenlik kuralları (`WebTestClient` + sahte JWT): token yoksa 401; `USER` ürün okur,
+  ürün ekleyemez (403); `/actuator/health` token istemez. **Claude** (4 test), `USER` ürün ekleyemez
+  testi **Sen.** Neyi korur: PR #18 rol kuralları.
 
 ## Aşama 3: Entegrasyon testleri (Testcontainers)
 
@@ -186,3 +187,18 @@ Test sırasında gerçek PostgreSQL / MongoDB konteyneri açılır. Yavaş ama g
   - `contextWrite(ReactiveSecurityContextHolder.withAuthentication(...))`: testte "bu kişi giriş yaptı" demek.
 - **Testler sırasında fark edilen:** `addUser` önce Keycloak'ta hesap açıyor, sonra Mongo'ya kaydediyor.
   Mongo kaydı patlarsa (örneğin aynı e-posta) Keycloak'ta sahipsiz bir hesap kalıyor. Henüz düzeltilmedi.
+- **Aşama 2 tamamlandı (web katmanı), 13 test:**
+  - `ProductControllerTest` 4: Claude 201 + gövde, 404, 409; sen negatif adet 400.
+  - `OrderControllerTest` 2 (sen): başarılı sipariş 201 + id, boş sepet 400.
+  - `CartControllerTest` 1 (sen): `X-User-ID` yoksa 400, servis hiç çağrılmaz.
+  - `SecurityConfigTest` (gateway) 5: Claude token yoksa 401, health açık, `USER` ürün okur, `PRODUCT` ürün ekler;
+    sen `USER` ürün ekleyemez (403). Gateway'e test kapsamında `spring-security-test` eklendi.
+  - Kırmızı: 201 yerine 200 dönünce "Status expected 201 but was 200"; health kuralı silinince "200 bekliyordum, 401 geldi".
+- **Öğrenilenler:**
+  - `@WebMvcTest` / `@WebFluxTest`: Spring'in sadece web kısmı açılır; servisler `@MockitoBean` ile sahte.
+  - `MockMvc` (normal servisler) ve `WebTestClient` (reaktif gateway): kod içindeki Postman.
+  - `jsonPath("$.id")`: `$` cevabın tamamı, `.id` içindeki alan.
+  - `void` metotta hata fırlatmak: `doThrow(...).when(mock).metot(...)`.
+  - Katmanlar: servis `Optional<OrderResponse>` döndürür, `ResponseEntity`'yi (HTTP kodu) controller üretir.
+  - 401 "kimsin?" (giriş yok), 403 "tanıyorum ama yetkin yok". `mockJwt()` ile rol vererek token taklit edilir.
+  - Güvenlik testinde arkaya her şeye 200 dönen bir yedek controller koymak: kod sadece güvenliğin kararını gösterir.
