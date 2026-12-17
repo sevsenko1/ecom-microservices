@@ -80,14 +80,14 @@ Spring, veritabanı ya da ağ yok. Hızlı ve çok sayıda. Yeni kavramlar: mock
 - [x] Olmayan ürün istenince boş sonuç döner. **Sen.**
 
 ### user: `UserService` (`UserServiceTest`)
-- [ ] Keycloak id ile kullanıcı bulunur / bulunamaz. **Sen.** Neyi korur: kimlik düzeltmesi (PR #17).
-- [ ] Kayıtta önce Keycloak'ta kullanıcı açılır, Mongo'ya Keycloak id'si ile kaydedilir. **Claude.**
-- [ ] Olmayan kullanıcı güncellenmek istenince `false` döner. **Sen.**
+- [x] Keycloak id ile kullanıcı bulunur / bulunamaz. **Sen** (2 test). Neyi korur: kimlik düzeltmesi (PR #17).
+- [x] Kayıtta önce Keycloak'ta kullanıcı açılır, Mongo'ya Keycloak id'si ile kaydedilir. **Claude.**
+- [x] Olmayan kullanıcı güncellenmek istenince `false` döner. **Sen.**
 
 ### gateway: `UserIdHeaderFilter` (`UserIdHeaderFilterTest`)
-- [ ] İstemcinin gönderdiği `X-User-ID` silinir, yerine token'daki `sub` konur. **Claude**
+- [x] İstemcinin gönderdiği `X-User-ID` silinir, yerine token'daki `sub` konur. **Claude**
   (yeni kavram: reaktif kod, `StepVerifier`). Neyi korur: başkası adına sipariş açığı.
-- [ ] Token yoksa `X-User-ID` hiç gönderilmez. **Sen.**
+- [x] Token yoksa `X-User-ID` hiç gönderilmez. **Sen.**
 
 ### notification
 Test yazmıyoruz: servis sadece gelen olayı loga yazıyor, test edilecek bir mantık yok.
@@ -172,3 +172,16 @@ Test sırasında gerçek PostgreSQL / MongoDB konteyneri açılır. Yavaş ama g
     (409) "istek düzgün ama stok yok".
   - `Optional.of(x)` dolu kutu, `Optional.empty()` boş kutu.
   - **Soft delete:** ürün silinmez, `active=false` yapılır; eski siparişler bozulmaz.
+- `UserServiceTest` eklendi, 4 test. Claude: kayıtta önce Keycloak hesabı açılır, Mongo'ya Keycloak
+  id'si ile kaydedilir (id satırı kaldırılınca "kc-123 bekliyordum, null geldi"). Sen: Keycloak id ile
+  bulunur / bulunamaz, olmayan kullanıcı güncellenmez.
+- `UserIdHeaderFilterTest` eklendi (gateway), 2 test. Claude: giriş yapmış kullanıcının sahte header'ı
+  token'daki id ile değiştirilir (silme kaldırılınca servislere `["someone-else", "kc-123"]` gitti).
+  Sen: giriş yoksa header tamamen silinir.
+- **Öğrenilenler:**
+  - Reaktif kod biri çalıştırana kadar hiçbir şey yapmaz; `StepVerifier.create(...).verifyComplete()`
+    çalıştırır ve hatasız bittiğini kontrol eder.
+  - Sahte `chain`: filtreden sonraki adımın yerine geçer, kendisine gelen isteği saklar; test o isteğe bakar.
+  - `contextWrite(ReactiveSecurityContextHolder.withAuthentication(...))`: testte "bu kişi giriş yaptı" demek.
+- **Testler sırasında fark edilen:** `addUser` önce Keycloak'ta hesap açıyor, sonra Mongo'ya kaydediyor.
+  Mongo kaydı patlarsa (örneğin aynı e-posta) Keycloak'ta sahipsiz bir hesap kalıyor. Henüz düzeltilmedi.

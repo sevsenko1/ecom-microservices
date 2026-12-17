@@ -1,0 +1,112 @@
+package com.ecommerce.user.service;
+
+import com.ecommerce.user.dto.UserRequest;
+import com.ecommerce.user.dto.UserResponse;
+import com.ecommerce.user.model.User;
+import com.ecommerce.user.repository.UserRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * Unit tests for {@link UserService}. MongoDB and the Keycloak Admin API are mocks.
+ */
+@ExtendWith(MockitoExtension.class)
+class UserServiceTest {
+
+    private static final String KEYCLOAK_ID = "kc-123";
+
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private KeyCloakAdminService keyCloakAdminService;
+
+    @InjectMocks
+    private UserService userService;
+
+    @Test
+    void addUser_createsTheKeycloakAccountFirst_thenSavesTheUserWithItsKeycloakId() {
+        // Given: Keycloak hands out an admin token and creates the account with id kc-123
+        UserRequest request = new UserRequest();
+        request.setUserName("ayse");
+        request.setFirstName("Ayse");
+        request.setEmail("ayse@example.com");
+        when(keyCloakAdminService.getAdminAccessToken()).thenReturn("admin-token");
+        when(keyCloakAdminService.createUser("admin-token", request)).thenReturn(KEYCLOAK_ID);
+
+        // When
+        userService.addUser(request);
+
+        // Then: Keycloak first, MongoDB last
+        InOrder order = inOrder(keyCloakAdminService, userRepository);
+        order.verify(keyCloakAdminService).createUser("admin-token", request);
+        order.verify(userRepository).save(any(User.class));
+
+        // ...and the saved user carries the Keycloak id. Without it the gateway's
+        // X-User-ID could never be matched to this user, and they could not order.
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(saved.capture());
+        assertThat(saved.getValue().getKeycloakId()).isEqualTo(KEYCLOAK_ID);
+        assertThat(saved.getValue().getEmail()).isEqualTo("ayse@example.com");
+    }
+
+    @Test
+    void fetchUserByKeycloakId_knownId_returnsTheUser() {
+        // Given
+        when(userRepository.findByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.of(user(KEYCLOAK_ID,"Ayse")) );
+
+        // When
+        Optional<UserResponse> result = userService.fetchUserByKeycloakId(KEYCLOAK_ID);
+
+        // Then
+        assertThat(result).isPresent();
+        assertThat(result.get().getFirstName()).isEqualTo( "Ayse");
+    }
+
+    @Test
+    void fetchUserByKeycloakId_unknownId_returnsEmpty() {
+        // Given
+        when(userRepository.findByKeycloakId("kc-999")).thenReturn( Optional.empty() );
+
+        // When
+        Optional<UserResponse> result = userService.fetchUserByKeycloakId("kc-999");
+
+        // Then
+        assertThat(result).isEmpty() ;
+    }
+
+    @Test
+    void updateUser_unknownUser_returnsFalseAndSavesNothing() {
+        // Given
+        when(userRepository.findById("yok-123")).thenReturn(Optional.empty());
+
+        // When
+        boolean updated = userService.updateUser("yok-123", new UserRequest());
+
+        // Then
+        assertThat(updated).isFalse() ;
+        verify(userRepository, never()).save( any());
+    }
+    // ---- helpers ----
+
+    private static User user(String keycloakId, String firstName) {
+        User user = new User();
+        user.setId("mongo-1");
+        user.setKeycloakId(keycloakId);
+        user.setFirstName(firstName);
+        return user;
+    }
+}
