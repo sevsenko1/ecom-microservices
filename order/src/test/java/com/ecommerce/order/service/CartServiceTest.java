@@ -114,6 +114,33 @@ class CartServiceTest {
         verify(cartItemRepository, never()).save(any());
     }
 
+    @Test
+    void deleteItemFromCart_itemInCart_deletesItAndReturnsTrue() {
+        // Given: the cart holds this product
+        CartItem existing = new CartItem();
+        when(cartItemRepository.findByUserIdAndProductId(USER_ID, PRODUCT_ID)).thenReturn( existing );
+
+        // When
+        boolean deleted = cartService.deleteItemFromCart(USER_ID, PRODUCT_ID);
+
+        // Then
+        assertThat(deleted).isTrue() ;
+        verify(cartItemRepository).delete( existing );
+    }
+
+    @Test
+    void deleteItemFromCart_itemNotInCart_returnsFalseAndDeletesNothing() {
+        // Given: the cart does not hold this product
+        when(cartItemRepository.findByUserIdAndProductId(USER_ID, PRODUCT_ID)).thenReturn(null );
+
+        // When
+        boolean deleted = cartService.deleteItemFromCart(USER_ID, PRODUCT_ID);
+
+        // Then
+        assertThat(deleted).isFalse() ;
+        verify(cartItemRepository, never()).delete(any());
+    }
+
     // ---- helpers: keep the tests short and readable ----
 
     private static ProductResponse product(String price, int stock) {
