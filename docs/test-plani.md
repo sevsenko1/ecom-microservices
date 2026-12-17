@@ -51,13 +51,14 @@ Spring, veritabanı ya da ağ yok. Hızlı ve çok sayıda. Yeni kavramlar: mock
 - [ ] Sepetten ürün silme: ürün sepetteyse silinir ve `true`, değilse `false`. **Sen.**
 
 ### order: `OrderService` (`OrderServiceTest`)
-- [ ] Sepet boşsa sipariş oluşmaz, stok da istenmez. **Sen.**
-- [ ] Toplam `fiyat × adet` toplamıdır, sipariş kaydedilir, Kafka olayı gönderilir. **Claude.**
+- [x] Sepet boşsa sipariş oluşmaz, stok da istenmez. **Sen.**
+- [x] Toplam `fiyat × adet` toplamıdır, sipariş kaydedilir, Kafka olayı gönderilir. **Claude.**
   Neyi korur: toplamda adedin yok sayılması.
-- [ ] Stok yetmezse 409 fırlatılır, sipariş kaydedilmez, sepet silinmez. **Claude** (yeni kavram:
+- [x] Stok yetmezse 409 fırlatılır, sipariş kaydedilmez, sepet silinmez. **Claude** (yeni kavram:
   `assertThatThrownBy`). Neyi korur: stoktan fazla satış.
-- [ ] Sipariş kaydı başarısız olursa ayrılan stok iade edilir. **Sen** (yeni kavram: `thenThrow`).
-- [ ] Sipariş kaydedildikten sonra sepet temizlenir. **Sen.**
+- [x] Sipariş kaydı başarısız olursa ayrılan stok iade edilir. **Sen** (yeni kavram: `thenThrow`).
+- [x] Sipariş kaydedildikten sonra sepet temizlenir. Ayrı test gerekmedi: ilk test
+  (`createOrder_totalIsPriceTimesQuantity_...`) bunu `verify(cartService).clearCart(USER_ID)` ile zaten kontrol ediyor.
 
 ### product: `ProductService` (`ProductServiceTest`)
 - [ ] Boş liste ile stok ayırma 400 verir. **Sen.**
@@ -131,3 +132,22 @@ Test sırasında gerçek PostgreSQL / MongoDB konteyneri açılır. Yavaş ama g
     "var" olarak hazırlamak (`lenient()`), böylece testi kırabilecek tek şey stok kontrolü oldu.
   - IntelliJ çıktısındaki Mockito/Java uyarıları hata değil; test sonucu yeşil tik ve
     "tests passed" satırından okunur.
+
+### 17 Aralık 2026
+- `OrderServiceTest` eklendi, 4 test, hepsi geçiyor. `OrderService` için plan tamamlandı.
+- Claude yazdı: toplam `fiyat × adet` (sipariş kaydı ve Kafka olayı dahil) ve stok yetmezse 409.
+  Boş sepet ve "kayıt patlarsa stok iade edilir" testlerini sen yazdın.
+- **Öğrenilenler:**
+  - `thenAnswer`: mock'a sabit bir değer yerine bir davranış öğretmek ("sana gelen siparişe id verip geri ver").
+  - `assertThatThrownBy(() -> ...)`: bir satırın hata fırlatması gerektiğini test etmek.
+  - `Optional` için `isPresent()` / `isEmpty()`; "herhangi bir liste" için `anyList()`.
+  - Kırmızıyı görmek: toplamda adet yok sayılınca test "27.00 bekliyordum, 12.50 geldi" dedi;
+    boş sepet kontrolü kaldırılınca boş sepet testi 409 ile düştü; stok iadesi kaldırılınca
+    test "Wanted but not invoked" dedi.
+  - `thenThrow(new RuntimeException(...))`: mock'a hata fırlatmayı öğretmek (veritabanı çöktü gibi).
+  - `verify` satırı metodun çağrılış şekliyle aynı olmalı: metot parametre alıyorsa `verify` içinde de verilir
+    (önemsizse `anyList()`, `anyString()`, `any()`).
+  - Her metodu değil, içinde karar (`if`) olan kodu test ederiz; sadece repository'ye ileten metotlar test edilmez.
+- **Testler sırasında fark edilen:** sepete eklerken stok kontrolü sepette zaten olan adedi saymıyor
+  (stok 5, sepette 4, +3 eklenebiliyor). Sipariş anındaki stok ayırma bunu 409 ile yakalıyor.
+  Henüz düzeltilmedi.
