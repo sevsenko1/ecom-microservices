@@ -39,6 +39,16 @@ yazıyorsun, Claude inceliyor.
 Çalıştırma: IntelliJ'de metodun ya da sınıfın yanındaki yeşil ▶. Komut satırında:
 `cd <servis>; .\mvnw.cmd test "-Dtest=SinifAdiTest"`.
 
+## Çalışma sırası (17 Aralık 2026'da kararlaştırıldı)
+
+1. CartService'in son testi (sepetten silme), sonra order servisi kapanır.
+2. ProductService. **Mola.**
+3. UserService.
+4. Gateway `UserIdHeaderFilter`. **Mola.**
+5. Web katmanı (`@WebMvcTest`). **Mola.**
+6. Entegrasyon testleri (Testcontainers). **Mola.**
+7. `contextLoads` testlerini konuşup çözmek, ardından GitHub Actions ile CI.
+
 ## Aşama 1: Unit testler (JUnit 5 + Mockito)
 
 Spring, veritabanı ya da ağ yok. Hızlı ve çok sayıda. Yeni kavramlar: mock, stub, verify, ArgumentCaptor.
@@ -48,7 +58,7 @@ Spring, veritabanı ya da ağ yok. Hızlı ve çok sayıda. Yeni kavramlar: mock
 - [x] Sepette olan ürün eklenince adet artar, fiyat güncellenir. **Claude.**
 - [x] Stok yetmezse `false` döner, hiçbir şey kaydedilmez. **Sen.**
 - [x] Kullanıcı bulunamazsa `false` döner, hiçbir şey kaydedilmez. **Sen.**
-- [ ] Sepetten ürün silme: ürün sepetteyse silinir ve `true`, değilse `false`. **Sen.**
+- [x] Sepetten ürün silme: ürün sepetteyse silinir ve `true`, değilse `false`. **Sen** (2 test).
 
 ### order: `OrderService` (`OrderServiceTest`)
 - [x] Sepet boşsa sipariş oluşmaz, stok da istenmez. **Sen.**
@@ -61,13 +71,13 @@ Spring, veritabanı ya da ağ yok. Hızlı ve çok sayıda. Yeni kavramlar: mock
   (`createOrder_totalIsPriceTimesQuantity_...`) bunu `verify(cartService).clearCart(USER_ID)` ile zaten kontrol ediyor.
 
 ### product: `ProductService` (`ProductServiceTest`)
-- [ ] Boş liste ile stok ayırma 400 verir. **Sen.**
-- [ ] Sıfır ya da negatif adet 400 verir, repository'ye hiç gidilmez. **Sen.** Neyi korur: "düşür"
+- [x] Boş liste ile stok ayırma 400 verir. **Sen.**
+- [x] Sıfır ya da negatif adet 400 verir, repository'ye hiç gidilmez. **Sen.** Neyi korur: "düşür"
   isteğinin stoğu artırması.
-- [ ] Repository 0 dönerse (stok yetmedi) `InsufficientStockException` fırlatılır. **Claude.**
-- [ ] Ürünler id sırasıyla işlenir (deadlock'a karşı). **Claude** (yeni kavram: `InOrder`).
-- [ ] Ürün silme, ürünü veritabanından silmez, `active=false` yapar. **Sen.**
-- [ ] Olmayan ürün istenince boş sonuç döner. **Sen.**
+- [x] Repository 0 dönerse (stok yetmedi) `InsufficientStockException` fırlatılır. **Claude.**
+- [x] Ürünler id sırasıyla işlenir (deadlock'a karşı). **Claude** (yeni kavram: `InOrder`).
+- [x] Ürün silme, ürünü veritabanından silmez, `active=false` yapar. **Sen.**
+- [x] Olmayan ürün istenince boş sonuç döner. **Sen.**
 
 ### user: `UserService` (`UserServiceTest`)
 - [ ] Keycloak id ile kullanıcı bulunur / bulunamaz. **Sen.** Neyi korur: kimlik düzeltmesi (PR #17).
@@ -151,3 +161,14 @@ Test sırasında gerçek PostgreSQL / MongoDB konteyneri açılır. Yavaş ama g
 - **Testler sırasında fark edilen:** sepete eklerken stok kontrolü sepette zaten olan adedi saymıyor
   (stok 5, sepette 4, +3 eklenebiliyor). Sipariş anındaki stok ayırma bunu 409 ile yakalıyor.
   Henüz düzeltilmedi.
+- Sepetten silme testleri eklendi (sen yazdın): `CartServiceTest` 6 test, order servisi tamamlandı.
+- `ProductServiceTest` eklendi, 6 test. Claude: stok yetmezse `InsufficientStockException`, ürünler
+  id sırasıyla işlenir. Sen: boş liste 400, negatif adet 400, soft delete, olmayan ürün boş sonuç.
+- **Öğrenilenler:**
+  - `InOrder`: "çağrıldı mı?" değil, "bu sırayla mı çağrıldı?" Sıralama kaldırılınca test
+    "Verification in order failure" dedi.
+  - **Deadlock:** iki istek aynı satırları ters sırayla kilitlerse birbirini sonsuza kadar bekler; hep aynı sırayla kilitlemek çözer.
+  - 400 ile 409'un farkı: `ResponseStatusException` (400) "istek bozuk", `InsufficientStockException`
+    (409) "istek düzgün ama stok yok".
+  - `Optional.of(x)` dolu kutu, `Optional.empty()` boş kutu.
+  - **Soft delete:** ürün silinmez, `active=false` yapılır; eski siparişler bozulmaz.
