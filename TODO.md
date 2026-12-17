@@ -14,6 +14,10 @@
 - [x] **Servis portları dışarı açık.** Docker'daki bütün portlar artık `127.0.0.1`'e bağlı; ağdaki başka cihazlar ulaşamıyor.
 - [ ] **Servisler gateway'e körü körüne güveniyor.** Bu bilgisayardan doğrudan order'a (8083) giden biri `X-User-ID`'yi hâlâ kendisi yazabilir. Kalıcı çözüm: servisler de JWT doğrulasın (ya da Docker'da servis portları hiç yayımlanmasın).
 - [ ] **Mongo'yu toparla.** İki ayrı Mongo var: IntelliJ modunda Windows'taki MongoDB (`ecom-user`: 5 kullanıcı, sadece 1'inde `keycloakId`), Docker'da ayrı bir konteyner. Tek kaynağa (Docker Mongo) geçilmeli, `ecom-user` verisi `mongodump`/`mongorestore` ile taşınmalı, Keycloak id'si olmayan eski kullanıcılar silinmeli ya da eşlenmeli. Keycloak'ta olup Mongo'da profili olmayan kullanıcılar için ilk girişte profil otomatik oluşturulabilir.
+  **Karar (17 Aralık 2026):** testlerden sonra, CI'dan önce yapılacak. Windows'taki veri taşınmayacak
+  (çoğu Keycloak id'si olmayan eski kayıt): önce `mongodump` ile yedeklenecek, IntelliJ modu da Docker
+  Mongo'ya (27018) bağlanacak, veri Postman'den kayıt endpoint'i ile yeniden oluşturulacak ve istekler
+  repoya Postman Collection olarak eklenecek.
 
 ## Öncelik 2: Kod kalitesi
 
