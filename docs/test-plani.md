@@ -47,7 +47,8 @@ yazıyorsun, Claude inceliyor.
 4. Gateway `UserIdHeaderFilter`. **Mola.**
 5. Web katmanı (`@WebMvcTest`). **Mola.**
 6. Entegrasyon testleri (Testcontainers). **Mola.**
-7. `contextLoads` testlerini konuşup çözmek, ardından GitHub Actions ile CI.
+7. Mongo'yu toparlamak (TODO.md'deki madde), ardından Postman ile temiz veri ve repoya bir Postman Collection.
+8. `contextLoads` testlerini konuşup çözmek, ardından GitHub Actions ile CI.
 
 ## Aşama 1: Unit testler (JUnit 5 + Mockito)
 
