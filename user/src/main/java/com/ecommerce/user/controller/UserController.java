@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -63,5 +64,11 @@ public class UserController {
         if (updated)
             return ResponseEntity.ok("user updated successfully!");
         return ResponseEntity.notFound().build();
+    }
+
+    /** The unique index refused the email: an update to a taken one, or two registrations at the same moment. */
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ResponseEntity<String> handleDuplicateEmail() {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body("Email is already registered");
     }
 }

@@ -11,10 +11,12 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -108,5 +110,19 @@ class UserServiceTest {
         user.setKeycloakId(keycloakId);
         user.setFirstName(firstName);
         return user;
+    }
+
+    @Test
+    void addUser_emailAlreadyRegistered_returns409AndNeverCallsKeycloak() {
+        // Given
+        UserRequest request = new UserRequest();
+        request.setEmail("ayse@example.com");
+        when(userRepository.existsByEmail("ayse@example.com")).thenReturn(true);
+
+        // When + Then
+        assertThatThrownBy(() -> userService.addUser(request) )
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining( "409");
+        verify(keyCloakAdminService, never()).createUser(any(), any());
     }
 }

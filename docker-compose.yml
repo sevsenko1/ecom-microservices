@@ -47,6 +47,8 @@ services:
     container_name: mongo
     ports:
       - "127.0.0.1:27018:27017"   # 27017 on the host is the Windows MongoDB
+    volumes:
+      - mongo_data:/data/db   # without this, "docker compose down" loses the users
     networks:
       - backend
 
@@ -164,8 +166,9 @@ services:
   product:
     profiles: ["app"]
     build: ./product
-    # Retry until the config server is reachable (spring.config.import is optional)
-    restart: on-failure
+    # Retry until the config server is reachable (spring.config.import is optional).
+    # Not "on-failure": that one starts the container with Docker even after "docker compose stop".
+    restart: unless-stopped
     image: ecom/product
     container_name: product
     ports:
@@ -196,8 +199,9 @@ services:
   user:
     profiles: ["app"]
     build: ./user
-    # Retry until the config server is reachable (spring.config.import is optional)
-    restart: on-failure
+    # Retry until the config server is reachable (spring.config.import is optional).
+    # Not "on-failure": that one starts the container with Docker even after "docker compose stop".
+    restart: unless-stopped
     image: ecom/user
     container_name: user
     ports:
@@ -216,8 +220,9 @@ services:
   order:
     profiles: ["app"]
     build: ./order
-    # Retry until the config server is reachable (spring.config.import is optional)
-    restart: on-failure
+    # Retry until the config server is reachable (spring.config.import is optional).
+    # Not "on-failure": that one starts the container with Docker even after "docker compose stop".
+    restart: unless-stopped
     image: ecom/order
     container_name: order
     ports:
@@ -235,8 +240,9 @@ services:
   notification:
     profiles: ["app"]
     build: ./notification
-    # Retry until the config server is reachable (spring.config.import is optional)
-    restart: on-failure
+    # Retry until the config server is reachable (spring.config.import is optional).
+    # Not "on-failure": that one starts the container with Docker even after "docker compose stop".
+    restart: unless-stopped
     image: ecom/notification
     container_name: notification
     environment:
@@ -249,8 +255,9 @@ services:
   gateway:
     profiles: ["app"]
     build: ./gateway
-    # Retry until the config server is reachable (spring.config.import is optional)
-    restart: on-failure
+    # Retry until the config server is reachable (spring.config.import is optional).
+    # Not "on-failure": that one starts the container with Docker even after "docker compose stop".
+    restart: unless-stopped
     image: ecom/gateway
     container_name: gateway
     ports:
@@ -275,3 +282,4 @@ volumes:
   postgres:
   pgadmin:
   keycloak_data:
+  mongo_data:

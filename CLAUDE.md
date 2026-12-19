@@ -73,10 +73,10 @@ In Docker, compose waits for the configserver and eureka health checks.
 
 Local vs Docker:
 - On the host, each service reads `<service>/.env` (gitignored): DB credentials, `MONGO_URI` pointing
-  to a MongoDB installed on Windows (127.0.0.1:27017), and RabbitMQ settings for a cloud RabbitMQ.
+  to the Docker MongoDB (`mongodb://localhost:27018/userdb`), and RabbitMQ settings for a cloud RabbitMQ.
 - The Docker stack is self-contained: compose `environment` overrides the `.env` RabbitMQ settings with
   the local `rabbitmq` container (guest/guest, vhost `/`), and `user` uses the `mongo` container.
-  The Docker MongoDB starts empty; the smoke test needs one user in it (seeded as `smoke-test@example.com`).
+  MongoDB keeps its data in the `mongo_data` volume. It starts empty; the smoke test needs one user in it (seeded as `smoke-test@example.com`).
 
 Security rules (gateway `SecurityConfig`):
 - `GET /api/products/**`: `USER` or `PRODUCT`; product create/update/delete: `PRODUCT` only.
@@ -87,11 +87,14 @@ Security rules (gateway `SecurityConfig`):
 Docker notes:
 - Every published port is bound to `127.0.0.1`, so nothing is reachable from other machines on the network.
 - The Docker MongoDB is published on host port `27018`, because `127.0.0.1:27017` belongs to the MongoDB
-  installed on Windows (used when running from the IDE). Containers still use `mongo:27017`.
+  installed on Windows, which the project no longer uses. Containers still use `mongo:27017`.
 - Each service has a multi-stage `Dockerfile` (JDK build stage, JRE runtime, layered jar, non-root user).
 - Kafka has two listeners: `kafka:29092` for containers, `localhost:9092` for the host.
 - The gateway validates tokens against issuer `localhost:8443` (what the browser sees) but fetches
   the signing keys from `keycloak:8080` (`KEYCLOAK_JWK_SET_URI`).
+
+Test data: `postman/ecom-microservices.postman_collection.json` registers a customer, creates products and runs
+the order flow through the gateway (OAuth2 with PKCE, client `oauth2-pkce`).
 
 ## Build
 

@@ -220,3 +220,15 @@ Test sırasında gerçek PostgreSQL / MongoDB konteyneri açılır. Yavaş ama g
   - **Test sadece baktığı şeyi yakalar:** Keycloak id'si ile arayıp yine Keycloak id'sini kontrol eden test, e-posta
     yanlışken de yeşil kaldı. Aramada kullanılmayan bir bilgiyi (e-posta) kontrol etmek daha güçlü.
   - Kırmızıyı görmek: beklenen e-posta değiştirilince "ayse@example.com bekliyordum, fakeayse@email.com geldi".
+- **Mongo toparlandı, e-posta tekilliği düzeltildi, 2 test (sen):** gerçek MongoDB aynı e-postayı reddeder
+  (`DuplicateKeyException`, kişi sayısı 1 kalır); servis alınmış e-postada 409 verir ve Keycloak'a hiç gitmez.
+- Kırmızı: index ayarı kapatılınca ikinci kayıt kabul edildi; servisteki e-posta kontrolü kaldırılınca servis testi düştü.
+- **Öğrenilenler:**
+  - Aynı kural iki yerde: servis kontrolü anlaşılır hata verir ve Keycloak'ta sahipsiz hesap bırakmaz, veritabanındaki
+    benzersiz index ise aynı anda gelen iki kaydı yakalar. İkisi de gerekli.
+  - `anyString()` `null` ile eşleşmez. `verify(..., never())` içinde `any()` kullanmak daha güvenli, yoksa test yanlış
+    sebepten geçebilir.
+- **Postman koleksiyonu eklendi** (`postman/`) ve akışın tamamı gateway üzerinden denendi: kayıt 200, sipariş 201, stok 1'den 0'a indi,
+  Kafka olayı notification'a ulaştı; token yoksa 401, müşteri ürün ekleyince 403, aynı e-posta 409.
+- **Denerken bulunup düzeltilenler:** Keycloak kaydı reddedince 500 dönüyordu (şimdi 409 / 400); rate limiter saniyede 1 istekle
+  normal gezinmeyi 429 ile engelliyordu (şimdi 10).

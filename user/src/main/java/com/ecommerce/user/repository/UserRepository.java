@@ -11,4 +11,6 @@ import java.util.Optional;
 public interface UserRepository extends MongoRepository<User,String> {
 
     Optional<User> findByKeycloakId(String keycloakId);
+
+    boolean existsByEmail(String email);
 }

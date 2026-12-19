@@ -7,7 +7,9 @@ import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URI;
 import java.util.HashMap;
@@ -70,9 +72,13 @@ public class KeyCloakAdminService {
 
         HttpEntity<Map<String,Object>> entity=new HttpEntity<>(userPayload,headers);
         String url= keycloakServerUrl + "/admin/realms/" +realm +"/users";
-        ResponseEntity<String> response= restTemplate.postForEntity(
-                url,entity,
-                String.class);
+        ResponseEntity<String> response;
+        try {
+            response= restTemplate.postForEntity(url,entity,String.class);
+        } catch (HttpClientErrorException.Conflict | HttpClientErrorException.BadRequest e) {
+            // The caller's data is at fault (taken user name or email, missing user name), so not a 500.
+            throw new ResponseStatusException(e.getStatusCode(), "Keycloak refused the user", e);
+        }
         if(!HttpStatus.CREATED.equals(response.getStatusCode())) {
             throw new RuntimeException("Failed to create user in keycloak"+ response.getBody());
         }
