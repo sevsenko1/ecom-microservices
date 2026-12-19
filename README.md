@@ -2,236 +2,195 @@
 
 [![CI](https://github.com/sevsenko1/ecom-microservices/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sevsenko1/ecom-microservices/actions/workflows/ci.yml)
 
-Spring Boot tabanli e-ticaret mikroservis projesi. Proje; merkezi konfigurasyon, servis kesfi, API gateway, kullanici, urun ve siparis servislerinden olusur.
+Spring Boot ve Spring Cloud ile yazılmış bir e-ticaret backend'i. Müşteri kayıt olur, ürünleri gezer, sepetine ekler ve
+sipariş verir. Sipariş sırasında stok ayrılır ve bildirim servisine Kafka üzerinden haber gider.
 
-## Teknolojiler
+Proje bir Spring Boot mikroservis kursunu takip ederek başladı. Ardından baştan incelendi: güvenlik ve veri tutarlılığı
+hataları düzeltildi, testler, Docker kurulumu ve CI eklendi. Bulunan her sorun, etkisi ve çözümü
+[inceleme kaydında](docs/inceleme-kaydi.md) anlatılıyor.
 
-- Java 21
-- Spring Boot 3.4.x
-- Spring Cloud Config Server
-- Netflix Eureka
-- Spring Cloud Gateway
-- Spring Web / Spring Data JPA / Spring Data MongoDB
-- PostgreSQL
-- MongoDB
-- RabbitMQ ve Spring Cloud Bus
-- Actuator, Micrometer, Prometheus ve Zipkin tracing
-- Maven Wrapper
+## Mimari
 
-## Servisler
+```mermaid
+flowchart LR
+    client([İstemci]) -->|JWT| gateway[Gateway :8080]
+    client -.->|giriş| keycloak[(Keycloak)]
 
-| Servis | Dizin | Port | Gorev |
-| --- | --- | ---: | --- |
-| Config Server | `configserver/configserver` | `8888` | Servis konfigurasyonlarini merkezi olarak yayinlar. |
-| Eureka Server | `eureka/eureka` | `8761` | Servis kesfi ve registry yonetimi saglar. |
-| Gateway | `gateway/gateway` | `8080` | Dis istekler icin API gateway katmani. |
-| Product Service | `product/product` | `8081` | Urun CRUD ve arama islemleri. |
-| User Service | `user/user` | `8082` | Kullanici ve adres islemleri. |
-| Order Service | `order/order` | `8083` | Sepet ve siparis islemleri. |
+    gateway --> user[User :8082]
+    gateway --> product[Product :8081]
+    gateway --> order[Order :8083]
+    gateway -->|rate limit| redis[(Redis)]
 
-> Not: Gateway route tanimlari `configserver/configserver/src/main/resources/config/gateway-service.yml` icinde hazir bulunuyor ancak su anda yorum satiri olarak kapali.
+    order -->|stok ayır| product
+    order --> user
+    order -->|OrderCreatedEvent| kafka{{Kafka}}
+    kafka --> notification[Notification]
 
-## Proje Yapisi
-
-```text
-ecom-microservices/
-|-- configserver/
-|-- eureka/
-|-- gateway/
-|-- product/
-|-- user/
-|-- order/
-|-- additionals/
-|   |-- evaluate-loki/
-|   `-- evaluate-prometheus/
-`-- docker-compose.yml
+    user --> mongo[(MongoDB)]
+    user --> keycloak
+    product --> pgproduct[(PostgreSQL: product)]
+    order --> pgorder[(PostgreSQL: order)]
 ```
 
-## Gereksinimler
+Order servisi, sepete ekleme sırasında kullanıcıyı user servisinden doğrular, user servisi de kayıt sırasında Keycloak hesabını açar.
 
-- JDK 21
-- Docker Desktop
-- MongoDB
-- Maven kullanmak zorunlu degil; her serviste Maven Wrapper (`mvnw.cmd`) bulunur.
+Diyagramda olmayan iki servis daha var: **Config Server** (8888) ayarları tek yerden dağıtır, **Eureka** (8761)
+servislerin birbirini adıyla bulmasını sağlar. İstekler servisler arasında **Zipkin** ile izlenir.
 
-## Altyapiyi Baslatma
+| Servis | Görevi | Verisi |
+|---|---|---|
+| `gateway` | Tek giriş kapısı: JWT doğrulama, rol kuralları, rate limit, circuit breaker | Redis |
+| `user` | Kullanıcı kaydı ve profil; Keycloak hesabını da açar | MongoDB |
+| `product` | Ürünler, arama, stok ayırma ve iade | PostgreSQL |
+| `order` | Sepet ve sipariş | PostgreSQL |
+| `notification` | Sipariş olaylarını dinler | – |
+| `configserver` | Merkezi ayarlar | – |
+| `eureka` | Servis kaydı | – |
 
-Kok dizinde PostgreSQL, pgAdmin ve RabbitMQ icin:
+**Teknolojiler:** Java 21, Spring Boot 3.4, Spring Cloud 2024.0, Spring Security (OAuth2 / JWT), Keycloak, Kafka, RabbitMQ
+(Cloud Bus), PostgreSQL, MongoDB, Redis, Resilience4j, Zipkin, Docker Compose, JUnit 5, Mockito, Testcontainers,
+GitHub Actions.
 
-```powershell
+## Öne çıkan kararlar
+
+- **Stoktan fazla satış yapılamaz.** Kontrol ve düşürme tek bir SQL cümlesinde (`UPDATE ... WHERE stock >= :quantity`).
+  Son ürüne aynı anda 10 istek gönderen bir test, sadece birinin başarılı olduğunu kanıtlıyor. Kontrol Java'da "önce oku,
+  sonra yaz" diye yapıldığında 10 istek de başarılı oluyordu.
+- **Kullanıcı kimliği istemciden alınmaz.** Gateway, gelen `X-User-ID` başlığını siler ve yerine token'daki kimliği koyar.
+  Böylece gateway üzerinden başkası adına sipariş verilemez.
+- **Sipariş kaydedilemezse stok geri verilir.** Stok yetmezse hiçbir ürün ayrılmaz ve 409 döner.
+- **Deadlock'a karşı sabit kilit sırası.** Siparişteki ürünler her zaman id sırasıyla kilitlenir.
+
+## Çalıştırma
+
+Gereken tek şey **Docker**. Servisler Docker içinde derlenir; IDE'den çalıştırmak ya da test etmek için JDK 21 de gerekir.
+Komutlar reponun kök dizininden çalıştırılır.
+
+### İlk kurulum (bir kez)
+
+**1. Ayar dosyaları.** `.env` dosyaları repoda yok, şu üçünü oluştur:
+
+`product/.env` ve `order/.env` (değerler `docker-compose.yml` içindeki PostgreSQL kullanıcısıyla aynı olmalı):
+
+```env
+DB_USER=
+DB_PASSWORD=
+```
+
+`user/.env` (aşağıda 3. adımda açacağın Keycloak kullanıcısı; `MONGO_URI` sadece IDE'den çalıştırırken kullanılır):
+
+```env
+KEYCLOAK_ADMIN_USERNAME=ecom-admin
+KEYCLOAK_ADMIN_PASSWORD=
+MONGO_URI=mongodb://localhost:27018/userdb
+```
+
+**2. Altyapı ve veritabanları** (ilk komuttan sonra PostgreSQL'in açılması için birkaç saniye bekle):
+
+```bash
 docker compose up -d
+docker exec postgres_container createdb -U sevko123 product
+docker exec postgres_container createdb -U sevko123 order
 ```
 
-Erisim adresleri:
+**3. Keycloak** (açılması bir dakikayı bulabilir). Realm'i içe aktar ve `user` servisinin hesap açarken kullanacağı yöneticiyi oluştur. Komutlar şifreleri
+sorar: ilki `docker-compose.yml` içindeki Keycloak `admin` şifresi, ikincisi `user/.env` dosyasına yazdığın şifre.
 
-- pgAdmin: `http://localhost:5050`
-- RabbitMQ Management UI: `http://localhost:15672`
-- RabbitMQ default kullanici: `guest`
-- RabbitMQ default sifre: `guest`
+```bash
+docker cp additionals/keycloak/keycloak-backup/realm-export-ecom-app.json keycloak:/tmp/realm.json
+docker exec -it keycloak bash
+```
 
-`docker-compose.yml` PostgreSQL icin varsayilan kullanici/sifre olarak `sevko123/sevko123` kullanir.
+Açılan kabukta:
 
-Product ve Order servisleri PostgreSQL'de ayri veritabani bekler:
+```bash
+cd /opt/keycloak/bin
+./kcadm.sh config credentials --server http://localhost:8080 --realm master --user admin
+./kcadm.sh create realms -f /tmp/realm.json
+./kcadm.sh create users -r ecom-app -s username=ecom-admin -s enabled=true -s email=ecom-admin@example.com -s firstName=Ecom -s lastName=Admin
+./kcadm.sh set-password -r ecom-app --username ecom-admin
+./kcadm.sh add-roles -r ecom-app --uusername ecom-admin --cclientid realm-management --rolename manage-users --rolename view-clients
+exit
+```
+
+### Her zaman
+
+```bash
+docker compose --profile app up -d --build    # her şeyi başlat
+docker compose --profile app stop             # durdur, veriler kalır
+```
+
+Servisler config server ve Eureka hazır olana kadar bekler; ilk açılış birkaç dakika sürebilir.
+
+| Adres | Ne |
+|---|---|
+| http://localhost:8080 | API (gateway) |
+| http://localhost:8443 | Keycloak |
+| http://localhost:8761 | Eureka |
+| http://localhost:9411 | Zipkin |
+| http://localhost:15672 | RabbitMQ |
+| http://localhost:5050 | pgAdmin |
+
+Bütün portlar `127.0.0.1`'e bağlı, ağdaki başka cihazlar ulaşamaz. IDE'den çalıştırma ve bütün ortam değişkenleri
+[CLAUDE.md](CLAUDE.md) dosyasında.
+
+## Deneme
+
+[Postman koleksiyonu](postman/ecom-microservices.postman_collection.json) bütün akışı içerir:
+
+1. Koleksiyonu Postman'e yükle, **Variables** sekmesinde `username`, `email` ve `password` alanlarını doldurup kaydet.
+2. **1. klasör:** bir müşteri ve örnek ürünler oluşturur. Bir kez çalıştırmak yeterli.
+3. **Authorization → Get New Access Token** ile o müşteri olarak giriş yap.
+4. **2. klasör:** ürün listeleme, arama, sepet ve sipariş.
+5. **3. klasör:** reddedilmesi gereken istekler (401, 403, 409).
+
+### API
+
+Bütün istekler gateway üzerinden (`http://localhost:8080`) ve `Authorization: Bearer <token>` ile gider.
+
+| Metot | Adres | Rol | Açıklama |
+|---|---|---|---|
+| `GET` | `/api/products` | `USER`, `PRODUCT` | Ürünleri listeler |
+| `GET` | `/api/products/{id}` | `USER`, `PRODUCT` | Tek ürün |
+| `GET` | `/api/products/search?keyword=` | `USER`, `PRODUCT` | Arama |
+| `POST` | `/api/products` | `PRODUCT` | Ürün ekler |
+| `PUT` / `DELETE` | `/api/products/{id}` | `PRODUCT` | Günceller / satıştan kaldırır |
+| `GET` / `POST` | `/api/cart` | `USER`, `ORDER` | Sepeti gösterir / ürün ekler |
+| `DELETE` | `/api/cart/items/{productId}` | `USER`, `ORDER` | Sepetten çıkarır |
+| `POST` | `/api/orders` | `USER`, `ORDER` | Sepeti siparişe çevirir |
+| `GET` / `POST` | `/api/users` | `USER` | Listeler / kaydeder |
+| `GET` / `PUT` | `/api/users/{id}` | `USER` | Getirir / günceller |
+
+## Testler
+
+7 serviste toplam 49 test var ve her pull request'te GitHub Actions üzerinde çalışır.
+
+| Tür | Araç | Örnek |
+|---|---|---|
+| Unit | JUnit 5, Mockito | Toplam tutar, stok iadesi, sepet kuralları |
+| Web katmanı | MockMvc, WebTestClient | HTTP kodları, gateway rol kuralları |
+| Entegrasyon | Testcontainers | Gerçek PostgreSQL'de eşzamanlı stok ayırma, MongoDB sorguları |
+| Açılış | `@SpringBootTest` | Her servis kendi ayarlarıyla ayağa kalkıyor mu? |
+
+```bash
+cd product
+./mvnw verify        # Windows: .\mvnw.cmd verify
+```
+
+Docker açık olmalı (Testcontainers için), ama compose stack'i gerekmez. Testlerin planı ve kaydı
+[docs/test-plani.md](docs/test-plani.md) dosyasında.
+
+Çalışan sistemin tamamını denemek için (Windows PowerShell; en az bir kayıtlı kullanıcı gerekir):
 
 ```powershell
-docker exec -it postgres_container psql -U sevko123 -c "CREATE DATABASE product;"
-docker exec -it postgres_container psql -U sevko123 -c "CREATE DATABASE ""order"";"
+./scripts/smoke-test.ps1 -NoStart
 ```
 
-User servisi MongoDB bekler. MongoDB local olarak `mongodb://localhost:27017/ecom-user` adresinde calismalidir.
+## Bilinen eksikler
 
-## Ortam Degiskenleri
+- Gateway üzerinden kayıt olmak için token gerekiyor; kayıt ucu herkese açılmalı.
+- `USER` rolündeki herkes bütün kullanıcıları görebiliyor ve güncelleyebiliyor.
+- Servisler gateway'e güveniyor, token'ı kendileri doğrulamıyor.
+- İsteklerde girdi doğrulaması (`@Valid`) yok.
 
-Product ve Order servisleri:
-
-```env
-DB_USER=sevko123
-DB_PASSWORD=sevko123
-```
-
-User servisi:
-
-```env
-MONGO_URI=mongodb://localhost:27017/ecom-user
-```
-
-Bu degerler servis calistirilirken terminal environment'i, IDE run configuration'i veya `.env` dosyalari uzerinden verilebilir.
-
-## Servisleri Calistirma
-
-Onerilen baslatma sirasi:
-
-1. PostgreSQL, RabbitMQ ve MongoDB
-2. Config Server
-3. Eureka Server
-4. Product Service ve User Service
-5. Order Service
-6. Gateway
-
-Her servis kendi Maven projesi oldugu icin ilgili dizinden calistirilir.
-
-```powershell
-cd configserver\configserver
-.\mvnw.cmd spring-boot:run
-```
-
-```powershell
-cd eureka\eureka
-.\mvnw.cmd spring-boot:run
-```
-
-```powershell
-cd product\product
-.\mvnw.cmd spring-boot:run
-```
-
-```powershell
-cd user\user
-.\mvnw.cmd spring-boot:run
-```
-
-```powershell
-cd order\order
-.\mvnw.cmd spring-boot:run
-```
-
-```powershell
-cd gateway\gateway
-.\mvnw.cmd spring-boot:run
-```
-
-## Konfigurasyon
-
-Servisler temel ayarlarini local `application.yml` dosyalarindan alir ve ek konfigurasyon icin Config Server'a baglanir:
-
-```yaml
-spring:
-  config:
-    import: optional:configserver:http://localhost:8888
-```
-
-Config Server native profile ile calisir ve config dosyalarini su dizinden okur:
-
-```text
-configserver/configserver/src/main/resources/config
-```
-
-Config Server uzerinden kontrol edilebilecek ornek URL'ler:
-
-- `http://localhost:8888/product-service/default`
-- `http://localhost:8888/user-service/default`
-- `http://localhost:8888/order-service/default`
-- `http://localhost:8888/gateway-service/default`
-
-## API Endpointleri
-
-Product Service (`http://localhost:8081`):
-
-| Method | Endpoint | Aciklama |
-| --- | --- | --- |
-| `POST` | `/api/products` | Urun olusturur. |
-| `GET` | `/api/products` | Tum urunleri listeler. |
-| `GET` | `/api/products/{id}` | ID'ye gore urun getirir. |
-| `PUT` | `/api/products/{id}` | Urun gunceller. |
-| `DELETE` | `/api/products/{id}` | Urun siler. |
-| `GET` | `/api/products/search?keyword=...` | Urun arar. |
-
-User Service (`http://localhost:8082`):
-
-| Method | Endpoint | Aciklama |
-| --- | --- | --- |
-| `GET` | `/api/users` | Tum kullanicilari listeler. |
-| `GET` | `/api/users/{id}` | ID'ye gore kullanici getirir. |
-| `POST` | `/api/users` | Kullanici olusturur. |
-| `PUT` | `/api/users/{id}` | Kullanici gunceller. |
-
-Order Service (`http://localhost:8083`):
-
-| Method | Endpoint | Header | Aciklama |
-| --- | --- | --- | --- |
-| `POST` | `/api/cart` | `X-User-ID` | Sepete urun ekler. |
-| `GET` | `/api/cart` | `X-User-ID` | Kullanicinin sepetini getirir. |
-| `DELETE` | `/api/cart/items/{productId}` | `X-User-ID` | Sepetten urun siler. |
-| `POST` | `/api/orders` | `X-User-ID` | Sepetten siparis olusturur. |
-
-Order servisi urun ve kullanici bilgilerini Eureka uzerinden `product-service` ve `user-service` servis adlariyla cagirir.
-
-## Actuator ve Gozlemlenebilirlik
-
-Servislerde actuator endpointleri genis sekilde aciktir:
-
-```text
-/actuator
-/actuator/health
-/actuator/prometheus
-```
-
-Loglar servis dizinleri altinda `logs/${spring.application.name}.log` formatinda tutulur.
-
-Ek gozlemlenebilirlik denemeleri icin:
-
-- `additionals/evaluate-prometheus`
-- `additionals/evaluate-loki`
-
-## Test
-
-Her servis icin testler ilgili servis dizininden calistirilabilir:
-
-```powershell
-.\mvnw.cmd test
-```
-
-Ornek:
-
-```powershell
-cd product\product
-.\mvnw.cmd test
-```
-
-## Sik Karsilasilan Durumlar
-
-- Config Server calismadan diger servisler kendi remote config ayarlarini alamaz.
-- Eureka calismadan servis kesfi ve Order servisinin service-name ile yaptigi cagrilar basarisiz olabilir.
-- PostgreSQL icinde `product` ve `order` veritabanlari yoksa Product veya Order servisi acilista hata verebilir.
-- User servisi icin MongoDB localde calismiyorsa uygulama Mongo baglanti hatasi alir.
-- Gateway route'lari yorum satirinda oldugu icin dis trafik yonlendirmesi bekleniyorsa `gateway-service.yml` icindeki route tanimlari aktif hale getirilmelidir.
+Tam liste: [TODO.md](TODO.md)
