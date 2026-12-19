@@ -1,5 +1,7 @@
 # Yapılacaklar
 
+> 19 Aralık 2026 kontrolünde bulunan yeni maddeler (6'sı gerçek hata) burada: [docs/proje-kontrolu.md](docs/proje-kontrolu.md). Önce onlara bak.
+
 ## Öncelik 1: Güvenlik ve doğruluk (gerçek hatalar)
 
 - [x] **Kullanıcı kimliği istemciden geliyor.** Sepet ve sipariş uçları `X-User-ID` başlığına güveniyor; herkes başka birinin sepetine ekleyip onun adına sipariş verebilir. Kullanıcı kimliği JWT'den (`sub`) alınmalı: gateway token'dan okuyup başlığı kendisi eklemeli, istemcinin gönderdiği başlığı silmeli.
