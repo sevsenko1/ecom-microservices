@@ -49,6 +49,7 @@ yazıyorsun, Claude inceliyor.
 6. Entegrasyon testleri (Testcontainers). **Mola.**
 7. Mongo'yu toparlamak (TODO.md'deki madde), ardından Postman ile temiz veri ve repoya bir Postman Collection.
 8. `contextLoads` testlerini konuşup çözmek, ardından GitHub Actions ile CI.
+9. (Öneri) MCP sunucusu: önce sadece ürün okuma. Sonra README ve CV.
 
 ## Aşama 1: Unit testler (JUnit 5 + Mockito)
 
@@ -111,10 +112,10 @@ Sadece controller katmanı ayağa kalkar: URL, JSON, HTTP durum kodları. Servis
 
 Test sırasında gerçek PostgreSQL / MongoDB konteyneri açılır. Yavaş ama gerçekçi.
 
-- [ ] `ProductRepository.decreaseStock`: stok yeterli, stok yetersiz, ürün pasif. **Claude.**
-- [ ] **Aynı anda sipariş:** stoğu 1 olan ürüne aynı anda 10 ayırma isteği → sadece biri başarılı,
+- [x] `ProductRepository.decreaseStock`: stok yeterli, stok yetersiz, ürün pasif. **Claude** (3 test).
+- [x] **Aynı anda sipariş:** stoğu 1 olan ürüne aynı anda 10 ayırma isteği → sadece biri başarılı,
   stok 0. **Claude.** Neyi korur: stoktan fazla satış. Projenin en öğretici testi.
-- [ ] `UserRepository.findByKeycloakId` (MongoDB konteyneri). **Sen.**
+- [x] `UserRepository.findByKeycloakId` (MongoDB konteyneri). **Sen** (2 test).
 - [ ] (İsteğe bağlı) Sipariş verilince Kafka'ya olay gidiyor mu (Kafka konteyneri).
 
 ## Aşama 4: Kurs testlerini düzeltmek
@@ -202,3 +203,20 @@ Test sırasında gerçek PostgreSQL / MongoDB konteyneri açılır. Yavaş ama g
   - Katmanlar: servis `Optional<OrderResponse>` döndürür, `ResponseEntity`'yi (HTTP kodu) controller üretir.
   - 401 "kimsin?" (giriş yok), 403 "tanıyorum ama yetkin yok". `mockJwt()` ile rol vererek token taklit edilir.
   - Güvenlik testinde arkaya her şeye 200 dönen bir yedek controller koymak: kod sadece güvenliğin kararını gösterir.
+
+### 19 Aralık 2026
+- **Aşama 3 tamamlandı (entegrasyon testleri), 6 test.** `product` ve `user` servislerine Testcontainers eklendi (1.21.4; Spring Boot'un getirdiği
+  1.20.6, Docker 29 ile "Could not find a valid Docker environment" veriyor).
+- `ProductRepositoryTest` 3 test ve `ProductServiceConcurrencyTest` 1 test (Claude), gerçek PostgreSQL 14 üzerinde.
+- Kırmızı: SQL'deki stok koşulu silinince 10 isteğin 10'u da başarılı oldu. Aynı koşul "önce oku, kontrol et,
+  sonra kaydet" şeklinde Java'da yazılınca da 10'u başarılı oldu: yani koşulun SQL cümlesinin içinde olması şart.
+- **Testler sırasında fark edilen:** `User.email` üzerindeki `@Indexed(unique = true)` etkisiz. Spring Data MongoDB
+  index'i kendiliğinden oluşturmuyor; aynı e-posta ile iki kayıt kabul edildi. Henüz düzeltilmedi.
+- `UserRepositoryTest` 2 test (sen), gerçek MongoDB üzerinde: iki kullanıcıdan doğru olan gelir; olmayan id boş sonuç verir.
+- İsteğe bağlı Kafka testi şimdilik yazılmadı.
+- **Öğrenilenler:**
+  - Testcontainers: test başlarken Docker'da gerçek veritabanı açılır, bitince silinir. Mock yok, `when(...)` yok.
+  - `isPresent()` kutu dolu mu, `isEmpty()` kutu boş mu; içindekine `.get()` ile bakılır. Kutu, içindeki değere eşit değildir.
+  - **Test sadece baktığı şeyi yakalar:** Keycloak id'si ile arayıp yine Keycloak id'sini kontrol eden test, e-posta
+    yanlışken de yeşil kaldı. Aramada kullanılmayan bir bilgiyi (e-posta) kontrol etmek daha güçlü.
+  - Kırmızıyı görmek: beklenen e-posta değiştirilince "ayse@example.com bekliyordum, fakeayse@email.com geldi".
