@@ -105,6 +105,7 @@ cd <service> && ./mvnw -DskipTests package
 Tests: unit (Mockito), web layer (`@WebMvcTest`, `@WebFluxTest`) and integration (Testcontainers, Docker must be running).
 No test needs the compose stack: the `contextLoads` tests read `configserver/.../config/<app>.yml` directly instead of
 asking a config server. Plan and log: `docs/test-plani.md`.
+CI (`.github/workflows/ci.yml`) runs `./mvnw verify` for every service on each pull request and on `main`.
 
 ## Conventions
 

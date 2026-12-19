@@ -127,10 +127,10 @@ Test sırasında gerçek PostgreSQL / MongoDB konteyneri açılır. Yavaş ama g
 
 ## Aşama 5: CI ve raporlama
 
-- [ ] GitHub Actions: her PR'da her servis için `mvnw verify`.
+- [x] GitHub Actions: her PR'da her servis için `mvnw verify`. (`.github/workflows/ci.yml`)
 - [ ] Mockito'nun Java 21 uyarısını kaldırmak (Surefire `argLine` ayarı).
 - [ ] JaCoCo ile test kapsama raporu. Hedef bir yüzde değil, neyin test edilmediğini görmek.
-- [ ] README'ye CI rozeti ve test sayısı.
+- [x] README'ye CI rozeti. Test sayısı README yenilenirken eklenecek.
 
 ## Kayıt
 

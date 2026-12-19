@@ -1,5 +1,7 @@
 # E-Commerce Microservices
 
+[![CI](https://github.com/sevsenko1/ecom-microservices/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sevsenko1/ecom-microservices/actions/workflows/ci.yml)
+
 Spring Boot tabanli e-ticaret mikroservis projesi. Proje; merkezi konfigurasyon, servis kesfi, API gateway, kullanici, urun ve siparis servislerinden olusur.
 
 ## Teknolojiler

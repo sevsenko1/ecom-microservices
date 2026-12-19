@@ -41,7 +41,7 @@
 
 - [ ] İmajları küçült (630–860 MB): daha küçük JRE tabanı ya da `jlink` ile özel JRE.
 - [ ] Kafka'yı Zookeeper'sız KRaft moduna geçir (`NodeExists` hatası tamamen ortadan kalkar).
-- [ ] GitHub Actions: her PR'da build + test + Docker imajı.
+- [ ] GitHub Actions: her PR'da build + test çalışıyor (`.github/workflows/ci.yml`); Docker imajı kaldı.
 
 ## Öncelik 4: Dokümantasyon
 
