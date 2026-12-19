@@ -17,7 +17,7 @@ public class GatewayConfig {
     private String eurekaServerUrl;
 
     @Bean
-    public RedisRateLimiter redisRateLimiter(){// 1 request per sec rn
+    public RedisRateLimiter redisRateLimiter(){
         // 10 requests a second per caller, with bursts up to 20. One a second refused normal browsing (429).
         return new RedisRateLimiter(10,20,1);
     }

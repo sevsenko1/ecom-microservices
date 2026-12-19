@@ -103,7 +103,8 @@ cd <service> && ./mvnw -DskipTests package
 ```
 
 Tests: unit (Mockito), web layer (`@WebMvcTest`, `@WebFluxTest`) and integration (Testcontainers, Docker must be running).
-The generated `contextLoads` tests still need the infrastructure running. Plan and log: `docs/test-plani.md`.
+No test needs the compose stack: the `contextLoads` tests read `configserver/.../config/<app>.yml` directly instead of
+asking a config server. Plan and log: `docs/test-plani.md`.
 
 ## Conventions
 
