@@ -45,5 +45,5 @@
 
 ## Öncelik 4: Dokümantasyon
 
-- [ ] README güncel değil (eski `configserver/configserver` yolları, "rotalar kapalı" notu). Mimari diyagramı, `docker compose` ile çalıştırma, Postman/Keycloak token alma adımları eklenmeli.
+- [x] README baştan yazıldı (19 Aralık 2026): mimari diyagramı, ilk kurulum, Postman akışı, testler.
 - [ ] OpenAPI/Swagger (springdoc) ile API dokümantasyonu.
