@@ -12,6 +12,7 @@
 - [ ] **Her `USER` tüm kullanıcıları görüp güncelleyebiliyor.** `GET /api/users` herkesin bilgisini listeliyor, `PUT /api/users/{id}` başkasının profilini değiştirebiliyor. Kullanıcı sadece kendi profiline (`/api/users/me`, kimlik JWT'den) erişmeli; listeleme yönetici rolüne kalmalı.
 - [ ] **Kullanıcı kaydında yarım kalma.** Keycloak'ta kullanıcı oluşup Mongo'ya kayıt başarısız olursa (ör. aynı e-posta) Keycloak'ta sahipsiz kullanıcı kalıyor; geri alma (compensation) yok.
 - [x] **Servis portları dışarı açık.** Docker'daki bütün portlar artık `127.0.0.1`'e bağlı; ağdaki başka cihazlar ulaşamıyor.
+- [ ] **E-posta tekilliği çalışmıyor (Mongo).** `User.email` üzerindeki `@Indexed(unique = true)` etkisiz, çünkü `spring.data.mongodb.auto-index-creation` kapalı; Mongo aynı e-posta ile iki kaydı kabul ediyor. Mongo toparlanırken açılmalı (önce tekrar eden e-posta var mı bakılmalı).
 - [ ] **Servisler gateway'e körü körüne güveniyor.** Bu bilgisayardan doğrudan order'a (8083) giden biri `X-User-ID`'yi hâlâ kendisi yazabilir. Kalıcı çözüm: servisler de JWT doğrulasın (ya da Docker'da servis portları hiç yayımlanmasın).
 - [ ] **Mongo'yu toparla.** İki ayrı Mongo var: IntelliJ modunda Windows'taki MongoDB (`ecom-user`: 5 kullanıcı, sadece 1'inde `keycloakId`), Docker'da ayrı bir konteyner. Tek kaynağa (Docker Mongo) geçilmeli, `ecom-user` verisi `mongodump`/`mongorestore` ile taşınmalı, Keycloak id'si olmayan eski kullanıcılar silinmeli ya da eşlenmeli. Keycloak'ta olup Mongo'da profili olmayan kullanıcılar için ilk girişte profil otomatik oluşturulabilir.
   **Karar (17 Aralık 2026):** testlerden sonra, CI'dan önce yapılacak. Windows'taki veri taşınmayacak
@@ -21,7 +22,7 @@
 
 ## Öncelik 2: Kod kalitesi
 
-- [ ] **Hiç test yok.** Servis katmanı için birim testleri; repository ve uçtan uca akış için Testcontainers ile entegrasyon testleri.
+- [x] **Testler.** Unit, web katmanı ve Testcontainers ile entegrasyon testleri yazılıyor; plan ve kayıt `docs/test-plani.md` dosyasında.
 - [ ] **Girdi doğrulama yok.** DTO'lara `@Valid` + `@NotBlank`, `@Positive` vb.; hatalar için `@RestControllerAdvice` ile tek tip hata cevabı (`ProblemDetail`).
 - [ ] `ProductRequest` DTO'sunun içinde `ProductService` alanı var; silinmeli.
 - [ ] `GET /api/products/{id}` sayı olmayan id'de 500 veriyor (`Long.valueOf`); `@PathVariable Long id` olmalı.

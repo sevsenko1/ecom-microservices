@@ -99,7 +99,8 @@ Docker notes:
 cd <service> && ./mvnw -DskipTests package
 ```
 
-Tests are only the generated `contextLoads` tests, and they need the infrastructure running.
+Tests: unit (Mockito), web layer (`@WebMvcTest`, `@WebFluxTest`) and integration (Testcontainers, Docker must be running).
+The generated `contextLoads` tests still need the infrastructure running. Plan and log: `docs/test-plani.md`.
 
 ## Conventions
 
