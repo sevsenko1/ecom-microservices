@@ -120,10 +120,10 @@ Test sırasında gerçek PostgreSQL / MongoDB konteyneri açılır. Yavaş ama g
 
 ## Aşama 4: Kurs testlerini düzeltmek
 
-- [ ] Her serviste kurstan kalan `contextLoads` testleri var. Bunlar config server, Eureka ve
+- [x] Her serviste kurstan kalan `contextLoads` testleri var. Bunlar config server, Eureka ve
   veritabanı açık değilse kırılıyor; CI'da kesin kırılırlar. Seçenekler: silmek ya da test
   profilinde config server ve Eureka'yı kapatıp veritabanını Testcontainers ile vermek.
-  Karar bu aşamaya gelince.
+  **Karar (19 Aralık 2026):** düzeltildi, silinmedi.
 
 ## Aşama 5: CI ve raporlama
 
@@ -232,3 +232,12 @@ Test sırasında gerçek PostgreSQL / MongoDB konteyneri açılır. Yavaş ama g
   Kafka olayı notification'a ulaştı; token yoksa 401, müşteri ürün ekleyince 403, aynı e-posta 409.
 - **Denerken bulunup düzeltilenler:** Keycloak kaydı reddedince 500 dönüyordu (şimdi 409 / 400); rate limiter saniyede 1 istekle
   normal gezinmeyi 429 ile engelliyordu (şimdi 10).
+- **Aşama 4 tamamlandı (`contextLoads`):** 7 servisin testi de Docker'daki stack kapalıyken geçiyor (Claude).
+  - product, order, user: veritabanını Testcontainers veriyor. Bu üçü ve gateway, config server yerine repodaki gerçek
+    ayar dosyasını okuyor.
+  - notification: Kafka yerine `spring-cloud-stream-test-binder`; test 64 saniyeden 7 saniyeye indi.
+  - configserver ve eureka değişiklik istemedi.
+- Kırmızı: `user-service.yml` içinden `keycloak.admin.realm` silinince `user`'ın diğer 8 testi yeşil kaldı, sadece
+  `contextLoads` düştü ("Could not resolve placeholder").
+- **Öğrenilenler:** `contextLoads` "bu servis açılabiliyor mu?" diye sorar; unit ve slice testler bunu yakalamaz.
+- Toplam 49 test (`mvnw verify`, 7 servis).
