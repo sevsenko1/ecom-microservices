@@ -8,7 +8,9 @@ import com.ecommerce.user.model.Address;
 import com.ecommerce.user.repository.UserRepository;
 import com.ecommerce.user.model.User;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 
 import java.util.List;
@@ -38,6 +40,10 @@ public class UserService {
 
     public void addUser( UserRequest userRequest){
        // user.setId(nextId++);
+        // Checked before Keycloak: once the account exists there, a failed save would leave it without a profile.
+        if (userRepository.existsByEmail(userRequest.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already registered");
+        }
         String token= keyCloakAdminService.getAdminAccessToken();
         String keycloakUserId=keyCloakAdminService.createUser(token,userRequest);
 

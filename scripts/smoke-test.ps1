@@ -22,7 +22,7 @@ param(
     [switch]$SkipBuild,
     [switch]$NoStart,
     [switch]$KeepRunning,
-    [string]$MongoUri = 'mongodb://localhost:27017/userdb'
+    [string]$MongoUri = 'mongodb://localhost:27018/userdb'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -113,7 +113,7 @@ $services = [ordered]@{ configserver = 8888; eureka = 8761; product = 8081; user
 try {
     # ------------------------------------------------------------------ infrastructure
     Write-Step 'Infrastructure (docker compose)'
-    $infra = [ordered]@{ PostgreSQL = 5432; MongoDB = 27017; Keycloak = 8443; Kafka = 9092; RabbitMQ = 5672; Redis = 6379; Zipkin = 9411 }
+    $infra = [ordered]@{ PostgreSQL = 5432; MongoDB = 27018; Keycloak = 8443; Kafka = 9092; RabbitMQ = 5672; Redis = 6379; Zipkin = 9411 }
     foreach ($k in $infra.Keys) { if (Test-Port $infra[$k]) { Write-Pass "$k on $($infra[$k])" } else { Write-Fail "$k is not reachable on $($infra[$k])" } }
     if ($script:Failures) { throw 'Infrastructure is not complete. Run: docker compose up -d' }
 

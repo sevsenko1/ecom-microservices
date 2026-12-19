@@ -3,4 +3,8 @@ spring:
     name: user-service
   config:
     import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
-
+  data:
+    mongodb:
+      # Without this, @Indexed(unique = true) on User.email is ignored and duplicates are accepted.
+      # Kept here, not in the config server, so that the tests use it too.
+      auto-index-creation: true
