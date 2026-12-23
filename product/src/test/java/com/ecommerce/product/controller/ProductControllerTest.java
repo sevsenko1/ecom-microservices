@@ -18,9 +18,12 @@ import java.util.Optional;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -99,5 +102,58 @@ class ProductControllerTest {
                                 [{"productId": 7, "quantity": -1 }]
                                 """))
                 .andExpect(status().isBadRequest() );
+    }
+
+    @Test
+    void createProduct_invalidValues_returns400AndNamesEachField() throws Exception {
+        // When + Then
+        mockMvc.perform(post("/api/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": " ", "price": -10, "stockQuantity": -1}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.name").exists())
+                .andExpect(jsonPath("$.errors.price").exists())
+                .andExpect(jsonPath("$.errors.stockQuantity").exists());
+
+        verify(productService, never()).createProduct(any());
+    }
+
+    @Test
+    void createProduct_emptyBody_reportsEveryMissingField() throws Exception {
+        // When + Then
+        mockMvc.perform(post("/api/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.name").exists())
+                .andExpect(jsonPath("$.errors.price").exists())
+                .andExpect(jsonPath("$.errors.stockQuantity").exists());
+    }
+
+    @Test
+    void createProduct_zeroStock_isAccepted() throws Exception {
+        // When + Then: a product may be sold out on its first day
+        mockMvc.perform(post("/api/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Kalem", "price": 10.50, "stockQuantity": 0}
+                                """))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void updateProduct_negativePrice_returns400() throws Exception {
+        // When + Then
+        mockMvc.perform(put("/api/products/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Kalem", "price": -10, "stockQuantity": 5}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.price").exists());
+
+        verify(productService, never()).updateProduct(any(), any());
     }
 }
