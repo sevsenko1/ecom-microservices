@@ -163,7 +163,7 @@ Bütün istekler gateway üzerinden (`http://localhost:8080`) ve `Authorization:
 
 ## Testler
 
-7 serviste toplam 52 test var ve her pull request'te GitHub Actions üzerinde çalışır.
+7 serviste toplam 68 test var ve her pull request'te GitHub Actions üzerinde çalışır.
 
 | Tür | Araç | Örnek |
 |---|---|---|
@@ -191,6 +191,5 @@ Docker açık olmalı (Testcontainers için), ama compose stack'i gerekmez. Test
 - Gateway üzerinden kayıt olmak için token gerekiyor; kayıt ucu herkese açılmalı.
 - `USER` rolündeki herkes bütün kullanıcıları görebiliyor ve güncelleyebiliyor.
 - Servisler gateway'e güveniyor, token'ı kendileri doğrulamıyor.
-- İsteklerde girdi doğrulaması (`@Valid`) yok.
 
 Tam liste: [TODO.md](TODO.md)
