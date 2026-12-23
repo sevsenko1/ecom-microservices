@@ -154,7 +154,8 @@ Bütün istekler gateway üzerinden (`http://localhost:8080`) ve `Authorization:
 | `GET` | `/api/products/{id}` | `USER`, `PRODUCT` | Tek ürün |
 | `GET` | `/api/products/search?keyword=` | `USER`, `PRODUCT` | Arama |
 | `POST` | `/api/products` | `PRODUCT` | Ürün ekler |
-| `PUT` / `DELETE` | `/api/products/{id}` | `PRODUCT` | Günceller / satıştan kaldırır |
+| `PUT` / `DELETE` | `/api/products/{id}` | `PRODUCT` | Günceller (stok hariç) / satıştan kaldırır |
+| `PATCH` | `/api/products/{id}/stock` | `PRODUCT` | Stoğu artırır ya da azaltır: `{"change": 5}` |
 | `GET` / `POST` | `/api/cart` | `USER`, `ORDER` | Sepeti gösterir / ürün ekler |
 | `DELETE` | `/api/cart/items/{productId}` | `USER`, `ORDER` | Sepetten çıkarır |
 | `POST` | `/api/orders` | `USER`, `ORDER` | Sepeti siparişe çevirir |
@@ -163,7 +164,7 @@ Bütün istekler gateway üzerinden (`http://localhost:8080`) ve `Authorization:
 
 ## Testler
 
-7 serviste toplam 68 test var ve her pull request'te GitHub Actions üzerinde çalışır.
+7 serviste toplam 76 test var ve her pull request'te GitHub Actions üzerinde çalışır.
 
 | Tür | Araç | Örnek |
 |---|---|---|

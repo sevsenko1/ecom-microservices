@@ -16,25 +16,28 @@ Düzeltilen maddeler `[x]` ile işaretli. Daha önce bilinen eksikler [TODO.md](
     üstüne çekebilir.
   - **Çözüm:** iki Eureka rotasını `GatewayConfig`'ten silmek (panel zaten `localhost:8761`'de).
   - **Düzeltildi (23 Aralık 2026):** İki rota silindi; `/eureka/**` artık 404 veriyor.
-- [ ] **Aynı sepetten iki sipariş çıkabiliyor.** (Kanıtlandı)
+- [x] **Aynı sepetten iki sipariş çıkabiliyor.** (Kanıtlandı)
   - **Sorun:** `createOrder` sepeti okuyor, siparişi kaydediyor, sepeti en sonda siliyor. Aynı anda gelen iki istek
     (çift tıklama) aynı sepetten 2 sipariş oluşturdu.
   - **Etkisi:** müşteri iki kez sipariş vermiş olur, stok iki kez düşer.
   - **Çözüm:** sepet satırlarını kilitleyerek okumak (`PESSIMISTIC_WRITE`) ya da istekte bir `Idempotency-Key`.
-- [ ] **Sepet kalıcı olarak bozulabiliyor.** (Kanıtlandı)
+  - **Düzeltildi (23 Aralık 2026):** Sepet kilitlenerek okunuyor; ikinci istek bekliyor ve sepeti boş buluyor. Sipariş sırasında eklenen ürün de artık sepette kalıyor.
+- [x] **Sepet kalıcı olarak bozulabiliyor.** (Kanıtlandı)
   - **Sorun:** `(userId, productId)` için benzersizlik kuralı yok. Aynı ürün aynı anda 5 kez eklenince 5 ayrı satır oluştu.
   - **Etkisi:** sonrasında o ürünü eklemek 20 saniye bekleyip başarısız oluyor, silmek ise hata veriyor.
   - **Çözüm:** tabloya benzersiz kısıt, çakışmada tekrar okuyup artırmak.
+  - **Düzeltildi (23 Aralık 2026):** Benzersiz kısıt eklendi; ekleme ve artırma tek SQL cümlesi (`ON CONFLICT DO UPDATE`).
 - [x] **Sepete eksi adet eklenebiliyor.** (Kanıtlandı)
   - **Sorun:** `quantity: -5` kabul edildi ve sepete -5 olarak yazıldı.
   - **Etkisi:** o satır silinene kadar bütün siparişler reddedilir, üstelik yanlış bir "stok yok" mesajıyla.
   - **Çözüm:** `@Valid` + `@Positive`. Aynı eksik üründe de var: eksi fiyat ya da eksi stokla ürün oluşturulabilir.
   - **Düzeltildi (23 Aralık 2026):** Sepet, ürün ve kayıt istekleri doğrulanıyor; geçersiz istek 400 ve hatalı alanların listesini alıyor.
-- [ ] **Ürün düzenlemek, satılan stoğu geri getirebiliyor.** (Kanıtlandı)
+- [x] **Ürün düzenlemek, satılan stoğu geri getirebiliyor.** (Kanıtlandı)
   - **Sorun:** ürün güncelleme ve silme, ürünü okuyup bütün alanlarıyla geri yazıyor. Arada sipariş gelirse eski stok
     yazılıyor: 10 - 4 = 6 olması gereken stok tekrar 10 oldu.
   - **Etkisi:** stoktan fazla satış bu yoldan hâlâ mümkün. README'deki iddia sadece eşzamanlı siparişler için geçerli.
   - **Çözüm:** `Product`'a `@Version` ya da stoğu ürün güncellemesinden ayırmak.
+  - **Düzeltildi (23 Aralık 2026):** Ürün kaydetmek stoğu yazmıyor; stok `PATCH /api/products/{id}/stock` ile artırılıp azaltılıyor.
 - [x] **`resource_access` içermeyen token 500 veriyor.** (Kanıtlandı)
   - **Sorun:** `SecurityConfig` bu alanı boş olabilir diye kontrol etmiyor. 403 dönmeli.
   - Aynı yerde rolleri `System.out.println` ile basan satır da kalkmalı.
@@ -96,8 +99,8 @@ Düzeltilen maddeler `[x]` ile işaretli. Daha önce bilinen eksikler [TODO.md](
 
 ## Testlerin görmediği yerler
 
-68 test var ama şunlar test edilmiyor: `KeyCloakAdminService` (409/400 çevirisi dahil), `UserController`'ın okuma uçları, sepet ve sipariş
-sorgularının gerçek PostgreSQL'de çalışması, aynı anda sipariş ve sepete ekleme, gateway rotalarının kendisi, Kafka olayının
+76 test var ama şunlar test edilmiyor: `KeyCloakAdminService` (409/400 çevirisi dahil), `UserController`'ın okuma uçları, gateway
+rotalarının çoğu, Kafka olayının
 gerçekten gitmesi. 1. bölümdeki hatalar düzeltilirken her birine testi de yazılmalı; çoğu bu yüzden gözden kaçmış.
 
 ## İyi durumda olanlar

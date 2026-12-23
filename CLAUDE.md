@@ -23,7 +23,9 @@ i.e. the Keycloak user id. The order service looks users up by that id through
 
 Stock: when an order is placed, order-service reserves stock through product-service
 (`POST /api/products/stock/reserve`, all items or none, 409 if short) before saving the order,
-and releases it (`/stock/release`) if saving fails.
+and releases it (`/stock/release`) if saving fails. The cart is locked while the order is placed, so a double click
+makes one order. Saving a `Product` never writes its stock (`updatable = false`); restock with
+`PATCH /api/products/{id}/stock` and `{"change": 5}`.
 
 gateway, user, product and order import their config from the config server
 (`spring.config.import`). Their own `application.yml` only holds the app name.
