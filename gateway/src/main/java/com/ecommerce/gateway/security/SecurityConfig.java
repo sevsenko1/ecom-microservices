@@ -45,20 +45,23 @@ public class SecurityConfig {
     private Converter<Jwt, Mono<AbstractAuthenticationToken>> grantedAuthoritiesExtractor(){
         ReactiveJwtAuthenticationConverter jwtAuthenticationConverter=
                 new ReactiveJwtAuthenticationConverter();
-        jwtAuthenticationConverter.setJwtGrantedAuthoritiesConverter(jwt->{
-            List<String> roles=jwt.getClaimAsMap("resource_access").entrySet()
-                    .stream()
-                    .filter(entry ->entry.getKey().equals("oauth2-pkce"))
-                    .flatMap(entry-> ((Map<String,List<String>>) entry.getValue()
-                    )
-                            .get("roles").stream())
-                    .toList();
-            System.out.println("Extracted roles: "+ roles);
-            return Flux.fromIterable(roles)
-                    .map(role -> new SimpleGrantedAuthority("ROLE_" + role));
-        });
+        jwtAuthenticationConverter.setJwtGrantedAuthoritiesConverter(jwt ->
+                Flux.fromIterable(clientRoles(jwt))
+                        .map(role -> new SimpleGrantedAuthority("ROLE_" + role)));
         return jwtAuthenticationConverter;
     }
 
+    /**
+     * Roles sit under resource_access -> oauth2-pkce -> roles. Keycloak leaves these claims out
+     * when a user has no roles, so a missing one means "no roles" (403), not an error (500).
+     */
+    private static List<String> clientRoles(Jwt jwt) {
+        if (jwt.getClaims().get("resource_access") instanceof Map<?, ?> clients
+                && clients.get("oauth2-pkce") instanceof Map<?, ?> client
+                && client.get("roles") instanceof List<?> roles) {
+            return roles.stream().map(String::valueOf).toList();
+        }
+        return List.of();
+    }
 
 }
