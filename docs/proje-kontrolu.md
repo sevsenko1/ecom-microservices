@@ -25,10 +25,11 @@ Düzeltilen maddeler `[x]` ile işaretli. Daha önce bilinen eksikler [TODO.md](
   - **Sorun:** `(userId, productId)` için benzersizlik kuralı yok. Aynı ürün aynı anda 5 kez eklenince 5 ayrı satır oluştu.
   - **Etkisi:** sonrasında o ürünü eklemek 20 saniye bekleyip başarısız oluyor, silmek ise hata veriyor.
   - **Çözüm:** tabloya benzersiz kısıt, çakışmada tekrar okuyup artırmak.
-- [ ] **Sepete eksi adet eklenebiliyor.** (Kanıtlandı)
+- [x] **Sepete eksi adet eklenebiliyor.** (Kanıtlandı)
   - **Sorun:** `quantity: -5` kabul edildi ve sepete -5 olarak yazıldı.
   - **Etkisi:** o satır silinene kadar bütün siparişler reddedilir, üstelik yanlış bir "stok yok" mesajıyla.
   - **Çözüm:** `@Valid` + `@Positive`. Aynı eksik üründe de var: eksi fiyat ya da eksi stokla ürün oluşturulabilir.
+  - **Düzeltildi (23 Aralık 2026):** Sepet, ürün ve kayıt istekleri doğrulanıyor; geçersiz istek 400 ve hatalı alanların listesini alıyor.
 - [ ] **Ürün düzenlemek, satılan stoğu geri getirebiliyor.** (Kanıtlandı)
   - **Sorun:** ürün güncelleme ve silme, ürünü okuyup bütün alanlarıyla geri yazıyor. Arada sipariş gelirse eski stok
     yazılıyor: 10 - 4 = 6 olması gereken stok tekrar 10 oldu.
@@ -95,7 +96,7 @@ Düzeltilen maddeler `[x]` ile işaretli. Daha önce bilinen eksikler [TODO.md](
 
 ## Testlerin görmediği yerler
 
-52 test var ama şunlar test edilmiyor: `KeyCloakAdminService` (409/400 çevirisi dahil), `UserController`, sepet ve sipariş
+68 test var ama şunlar test edilmiyor: `KeyCloakAdminService` (409/400 çevirisi dahil), `UserController`'ın okuma uçları, sepet ve sipariş
 sorgularının gerçek PostgreSQL'de çalışması, aynı anda sipariş ve sepete ekleme, gateway rotalarının kendisi, Kafka olayının
 gerçekten gitmesi. 1. bölümdeki hatalar düzeltilirken her birine testi de yazılmalı; çoğu bu yüzden gözden kaçmış.
 
