@@ -45,7 +45,6 @@ Set these to container names when running in Docker.
 | `CONFIG_SERVER_URL` | gateway, user, product, order | `http://localhost:8888` |
 | `CONFIG_SEARCH_LOCATIONS` | configserver | `classpath:/config/` |
 | `EUREKA_URL` | gateway, user, product, order | `http://localhost:8761/eureka/` |
-| `EUREKA_SERVER_URL` | gateway (Eureka dashboard routes) | `http://localhost:8761` |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` | product, order | `localhost`, `5432`, –, – |
 | `MONGO_URI` | user | – |
 | `KAFKA_BROKERS` | order, notification | `localhost:9092` |

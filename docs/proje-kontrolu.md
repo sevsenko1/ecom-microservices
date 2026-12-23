@@ -1,20 +1,21 @@
 # Proje kontrolü (19 Aralık 2026)
 
 PR #29'dan sonra bütün servis kodu, Docker, CI ve ayarlar baştan okundu. Bu dosya gözden kaçanları not eder.
-**Bu dosyadaki hiçbir madde henüz düzeltilmedi.** Daha önce bilinen eksikler [TODO.md](../TODO.md) dosyasında.
+Düzeltilen maddeler `[x]` ile işaretli. Daha önce bilinen eksikler [TODO.md](../TODO.md) dosyasında.
 
 - **Kanıtlandı:** geçici bir testle hata gerçekten üretildi (testler sonra silindi).
 - **Koddan:** kodu ya da ayarı okuyarak bulundu, çalıştırılıp denenmedi.
 
 ## 1. Önce bunlar: gerçek hatalar
 
-- [ ] **Her müşteri Eureka'yı değiştirebiliyor.** (Kanıtlandı)
+- [x] **Her müşteri Eureka'yı değiştirebiliyor.** (Kanıtlandı)
   - **Sorun:** gateway `/eureka/**` yolunu olduğu gibi Eureka'ya iletiyor ve kural sadece "giriş yapmış olsun"
     (`anyExchange().authenticated()`). `USER` token'ı ile gönderilen `POST /eureka/apps/PRODUCT-SERVICE` ve `DELETE`
     istekleri Eureka'ya ulaştı.
   - **Etkisi:** bir müşteri servis kaydını silebilir ya da kendi adresini `product-service` diye kaydedip istekleri
     üstüne çekebilir.
   - **Çözüm:** iki Eureka rotasını `GatewayConfig`'ten silmek (panel zaten `localhost:8761`'de).
+  - **Düzeltildi (23 Aralık 2026):** İki rota silindi; `/eureka/**` artık 404 veriyor.
 - [ ] **Aynı sepetten iki sipariş çıkabiliyor.** (Kanıtlandı)
   - **Sorun:** `createOrder` sepeti okuyor, siparişi kaydediyor, sepeti en sonda siliyor. Aynı anda gelen iki istek
     (çift tıklama) aynı sepetten 2 sipariş oluşturdu.
@@ -33,9 +34,10 @@ PR #29'dan sonra bütün servis kodu, Docker, CI ve ayarlar baştan okundu. Bu d
     yazılıyor: 10 - 4 = 6 olması gereken stok tekrar 10 oldu.
   - **Etkisi:** stoktan fazla satış bu yoldan hâlâ mümkün. README'deki iddia sadece eşzamanlı siparişler için geçerli.
   - **Çözüm:** `Product`'a `@Version` ya da stoğu ürün güncellemesinden ayırmak.
-- [ ] **`resource_access` içermeyen token 500 veriyor.** (Kanıtlandı)
+- [x] **`resource_access` içermeyen token 500 veriyor.** (Kanıtlandı)
   - **Sorun:** `SecurityConfig` bu alanı boş olabilir diye kontrol etmiyor. 403 dönmeli.
   - Aynı yerde rolleri `System.out.println` ile basan satır da kalkmalı.
+  - **Düzeltildi (23 Aralık 2026):** Eksik alan "rolü yok" sayılıyor ve 403 dönüyor; `System.out.println` kalktı.
 
 ## 2. Eksik özellikler
 
@@ -64,9 +66,10 @@ PR #29'dan sonra bütün servis kodu, Docker, CI ve ayarlar baştan okundu. Bu d
 
 ## 4. Docker, CI ve bağımlılıklar
 
-- [ ] **Config server sorunu yarım çözüldü.** `configserver`, `eureka`, `keycloak`, `mongo` ve `zookeeper` için `restart`
+- [x] **Config server sorunu yarım çözüldü.** `configserver`, `eureka`, `keycloak`, `mongo` ve `zookeeper` için `restart`
   ayarı yok. Stack açıkken bilgisayar kapanırsa sonraki açılışta servisler gelir, bunlar gelmez ve servisler yine sürekli
   yeniden başlar. Hepsine `restart: unless-stopped`.
+  - **Düzeltildi (23 Aralık 2026):** Beş servise de `restart: unless-stopped` eklendi.
 - [ ] **Spring Boot 3.4.4 eski.** Serinin son sürümü 3.4.13 ve 3.4 için ücretsiz destek Aralık 2025'te bitti. Önce
   3.4.13'e, sonra 3.5'e geçilmeli. CI artık bunu güvenle denemeyi sağlıyor. Ayrıca bir serviste Spring Cloud 2024.0.1,
   diğerlerinde 2024.0.0 var.
@@ -79,8 +82,10 @@ PR #29'dan sonra bütün servis kodu, Docker, CI ve ayarlar baştan okundu. Bu d
 
 ## 5. Repo temizliği
 
-- [ ] `user/.env.example` eski: Windows Mongo adresini (`27017/ecom-user`) gösteriyor. `product` ve `order` için örnek dosya yok.
-- [ ] `README.pdf` Eylül 2026'dan kalma, eski README'nin kopyası. Silinmeli.
+- [x] `user/.env.example` eski: Windows Mongo adresini (`27017/ecom-user`) gösteriyor. `product` ve `order` için örnek dosya yok.
+  - **Düzeltildi (23 Aralık 2026):** Güncellendi; `product` ve `order` için de örnek dosya eklendi.
+- [x] `README.pdf` Eylül 2026'dan kalma, eski README'nin kopyası. Silinmeli.
+  - **Düzeltildi (23 Aralık 2026):** Silindi.
 - [ ] `.idea/` repoda ve IntelliJ `compiler.xml`'i sürekli değiştiriyor; her PR'a gürültü giriyor. Git'ten çıkarılabilir.
 - [ ] `realm-export-master.json` ve `realm-export-oauth2-demos.json` projede kullanılmıyor.
 - [ ] README "bulunan her sorun inceleme kaydında" diyor, ama kayıt 4. aşamada bitiyor. Mongo, e-posta tekilliği,
@@ -90,7 +95,7 @@ PR #29'dan sonra bütün servis kodu, Docker, CI ve ayarlar baştan okundu. Bu d
 
 ## Testlerin görmediği yerler
 
-49 test var ama şunlar test edilmiyor: `KeyCloakAdminService` (409/400 çevirisi dahil), `UserController`, sepet ve sipariş
+52 test var ama şunlar test edilmiyor: `KeyCloakAdminService` (409/400 çevirisi dahil), `UserController`, sepet ve sipariş
 sorgularının gerçek PostgreSQL'de çalışması, aynı anda sipariş ve sepete ekleme, gateway rotalarının kendisi, Kafka olayının
 gerçekten gitmesi. 1. bölümdeki hatalar düzeltilirken her birine testi de yazılmalı; çoğu bu yüzden gözden kaçmış.
 

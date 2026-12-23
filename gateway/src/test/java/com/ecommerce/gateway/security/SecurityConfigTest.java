@@ -5,13 +5,19 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.WebFluxTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
+import reactor.core.publisher.Mono;
 
+import java.util.List;
+import java.util.Map;
+
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.mockJwt;
 
 /**
@@ -27,7 +33,7 @@ class SecurityConfigTest {
     @Autowired
     private WebTestClient webTestClient;
 
-    // The real decoder would fetch Keycloak's keys; mockJwt() below skips decoding altogether
+    // The real decoder would fetch Keycloak's keys; mockJwt() skips decoding (and reading the roles) altogether
     @MockitoBean
     private ReactiveJwtDecoder jwtDecoder;
 
@@ -68,6 +74,34 @@ class SecurityConfigTest {
                 . post().uri( "/api/products" )
                 .exchange()
                 .expectStatus().isForbidden();
+    }
+
+    @Test
+    void tokenWithoutRoles_isRefusedWith403() {
+        // Given
+        Jwt token = Jwt.withTokenValue("token").header("alg", "none").subject("user-1").build();
+        when(jwtDecoder.decode("token")).thenReturn(Mono.just(  token));
+
+        // When + Then
+        webTestClient.get().uri("/api/products")
+                .headers(headers -> headers.setBearerAuth("token"))
+                .exchange()
+                .expectStatus().isForbidden();
+    }
+
+    @Test
+    void tokenWithUserRole_canBrowseProducts() {
+        // Given
+        Jwt token = Jwt.withTokenValue("token").header("alg", "none").subject("user-1")
+                .claim("resource_access", Map.of("oauth2-pkce", Map.of("roles", List.of("USER" ))))
+                .build();
+        when(jwtDecoder.decode("token")).thenReturn(Mono.just(token));
+
+        // When + Then
+        webTestClient.get().uri("/api/products")
+                .headers(headers -> headers.setBearerAuth("token"))
+                .exchange()
+                .expectStatus().isOk();
     }
 
     /** Stands in for the services behind the gateway: every allowed request gets 200. */

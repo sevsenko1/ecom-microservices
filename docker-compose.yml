@@ -37,6 +37,7 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
     command: ["start-dev"]
+    restart: unless-stopped
     networks:
       - backend
     volumes:
@@ -45,6 +46,7 @@ services:
   mongo:
     image: mongodb/mongodb-community-server:latest
     container_name: mongo
+    restart: unless-stopped
     ports:
       - "127.0.0.1:27018:27017"   # 27017 on the host is the Windows MongoDB
     volumes:
@@ -55,6 +57,7 @@ services:
   zookeeper:
     image: confluentinc/cp-zookeeper:7.5.0
     container_name: zookeeper
+    restart: unless-stopped
     ports:
       - "127.0.0.1:2181:2181"
     environment:
@@ -128,6 +131,7 @@ services:
     build: ./configserver
     image: ecom/configserver
     container_name: configserver
+    restart: unless-stopped
     ports:
       - "127.0.0.1:8888:8888"
     environment:
@@ -152,6 +156,7 @@ services:
     build: ./eureka
     image: ecom/eureka
     container_name: eureka
+    restart: unless-stopped
     ports:
       - "127.0.0.1:8761:8761"
     healthcheck:
@@ -264,7 +269,6 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       <<: *app-env
-      EUREKA_SERVER_URL: http://eureka:8761
       REDIS_HOST: redis
       # Keep the issuer the browser sees; fetch the signing keys over the Docker network
       KEYCLOAK_ISSUER_URI: http://localhost:8443/realms/ecom-app
