@@ -18,9 +18,11 @@ import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -34,46 +36,26 @@ public class OrderService {
     private final ProductServiceClient productServiceClient;
     private final OrderRepository orderRepository;
     private final StreamBridge streamBridge;
-   // private final UserRepository userRepository;
+    private final TransactionOperations transaction;
+
     public Optional<OrderResponse> createOrder(String userId) {
-        //validation for cart items ,users
-
-
-        List<CartItem> cartItems=cartService.getCart(userId);
-        if(cartItems.isEmpty()){
+        List<StockItem> reservedStock = new ArrayList<>();
+        Order savedOrder;
+        try {
+            savedOrder = transaction.execute(status -> placeOrder(userId, reservedStock));
+        } catch (RuntimeException e) {
+            if (!reservedStock.isEmpty()) {
+                // The order does not exist, so the stock taken for it must go back.
+                log.error("Saving the order failed for user {}; releasing reserved stock", userId, e);
+                releaseStock(reservedStock);
+            }
+            throw e;
+        }
+        if (savedOrder == null) {
             return Optional.empty();
         }
 
-//        Optional<User> userOptional= userRepository.findById(Long.valueOf(userId));
-//        if(userOptional.isEmpty()){
-//            return Optional.empty();
-//        }
-//
-//        User user=userOptional.get(); // now we validated and accessed user
-
-        // Take the stock first: if a product ran out since it was added to the cart, stop here.
-        List<StockItem> stockItems = cartItems.stream()
-                .map(item -> new StockItem(item.getProductId(), item.getQuantity()))
-                .toList();
-        ResponseEntity<Void> reservation = productServiceClient.reserveStock(stockItems);
-        if (reservation == null || !reservation.getStatusCode().is2xxSuccessful()) {
-            log.warn("Order rejected for user {}: stock reservation returned {}", userId,
-                    reservation == null ? "no response" : reservation.getStatusCode());
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Not enough stock for the items in the cart");
-        }
-
-        Order savedOrder;
-        try {
-            savedOrder = saveOrder(userId, cartItems);
-        } catch (RuntimeException e) {
-            // The order does not exist, so the stock taken for it must go back.
-            log.error("Saving the order failed for user {}; releasing reserved stock", userId, e);
-            releaseStock(stockItems);
-            throw e;
-        }
-        // The order is saved, so a failure from here on must not give the stock back.
-        cartService.clearCart(userId);
-
+        // Only now is the order really in the database, so only now may others hear about it.
         // publish order created event
         OrderCreatedEvent event=new OrderCreatedEvent(
                 savedOrder.getId(),
@@ -85,6 +67,35 @@ public class OrderService {
                 );
         streamBridge.send("createOrder-out-0",event);
         return Optional.of(mapToOrderResponse(savedOrder));
+    }
+
+    /**
+     * Runs in one transaction that starts by locking the cart. A second click waits for that lock
+     * and then finds the cart empty, instead of ordering the same items again.
+     * @param reservedStock filled once product-service has taken the stock
+     * @return the saved order, or null if the cart is empty
+     */
+    private Order placeOrder(String userId, List<StockItem> reservedStock) {
+        List<CartItem> cartItems = cartService.getCartForOrder(userId);
+        if (cartItems.isEmpty()) {
+            return null;
+        }
+
+        // Take the stock first: if a product ran out since it was added to the cart, stop here.
+        List<StockItem> stockItems = cartItems.stream()
+                .map(item -> new StockItem(item.getProductId(), item.getQuantity()))
+                .toList();
+        ResponseEntity<Void> reservation = productServiceClient.reserveStock(stockItems);
+        if (reservation == null || !reservation.getStatusCode().is2xxSuccessful()) {
+            log.warn("Order rejected for user {}: stock reservation returned {}", userId,
+                    reservation == null ? "no response" : reservation.getStatusCode());
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Not enough stock for the items in the cart");
+        }
+        reservedStock.addAll(stockItems);
+
+        Order order = saveOrder(userId, cartItems);
+        cartService.removeItems(cartItems);
+        return order;
     }
 
     private void releaseStock(List<StockItem> stockItems) {

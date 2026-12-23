@@ -9,7 +9,6 @@ import com.ecommerce.order.model.CartItem;
 import com.ecommerce.order.repository.CartItemRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -18,6 +17,7 @@ import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -45,44 +45,16 @@ class CartServiceTest {
 
     @Test
     void addToCart_newItem_usesTheProductsRealPrice() {
-        // Given: the product costs 10.50 and 5 are in stock, the user exists, the cart is empty
+        // Given: the product costs 10.50 and 5 are in stock, the user exists
         when(productServiceClient.getProductDetails(PRODUCT_ID)).thenReturn(product("10.50", 5));
         when(userServiceClient.getUserDetails(USER_ID)).thenReturn(new UserResponse());
-        when(cartItemRepository.findByUserIdAndProductId(USER_ID, PRODUCT_ID)).thenReturn(null);
 
         // When: the user adds 2 of them
         boolean added = cartService.addToCart(USER_ID, request(2));
 
         // Then: the saved cart item has the real unit price, not the old fixed 1000.00
         assertThat(added).isTrue();
-        ArgumentCaptor<CartItem> saved = ArgumentCaptor.forClass(CartItem.class);
-        verify(cartItemRepository).save(saved.capture());
-        assertThat(saved.getValue().getPrice()).isEqualByComparingTo("10.50");
-        assertThat(saved.getValue().getQuantity()).isEqualTo(2);
-        assertThat(saved.getValue().getUserId()).isEqualTo(USER_ID);
-    }
-
-    @Test
-    void addToCart_itemAlreadyInCart_addsQuantityAndRefreshesPrice() {
-        // Given: the cart already holds 1 of the product, saved when it cost 9.00; now it costs 10.50
-        CartItem existing = new CartItem();
-        existing.setUserId(USER_ID);
-        existing.setProductId(PRODUCT_ID);
-        existing.setQuantity(1);
-        existing.setPrice(new BigDecimal("9.00"));
-
-        when(productServiceClient.getProductDetails(PRODUCT_ID)).thenReturn(product("10.50", 5));
-        when(userServiceClient.getUserDetails(USER_ID)).thenReturn(new UserResponse());
-        when(cartItemRepository.findByUserIdAndProductId(USER_ID, PRODUCT_ID)).thenReturn(existing);
-
-        // When
-        boolean added = cartService.addToCart(USER_ID, request(2));
-
-        // Then: 1 + 2 = 3, and the price follows the product
-        assertThat(added).isTrue();
-        verify(cartItemRepository).save(existing);
-        assertThat(existing.getQuantity()).isEqualTo(3);
-        assertThat(existing.getPrice()).isEqualByComparingTo("10.50");
+        verify(cartItemRepository).addQuantity(USER_ID, PRODUCT_ID, 2, new BigDecimal("10.50"));
     }
 
     @Test
@@ -97,7 +69,7 @@ class CartServiceTest {
 
         // Then: refused, and nothing is written to the cart
         assertThat(added).isFalse();
-        verify(cartItemRepository, never()).save(any());
+        verify(cartItemRepository, never()).addQuantity(any(), any(), anyInt(), any());
     }
 
     @Test
@@ -111,7 +83,7 @@ class CartServiceTest {
 
         // Then: refused, and nothing is written to the cart
         assertThat(added).isFalse();
-        verify(cartItemRepository, never()).save(any());
+        verify(cartItemRepository, never()).addQuantity(any(), any(), anyInt(), any());
     }
 
     @Test

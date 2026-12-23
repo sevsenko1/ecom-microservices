@@ -22,6 +22,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -141,6 +142,34 @@ class ProductControllerTest {
                                 {"name": "Kalem", "price": 10.50, "stockQuantity": 0}
                                 """))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void updateProduct_withoutStock_isAccepted() throws Exception {
+        // Given
+        when(productService.updateProduct(any(), any())).thenReturn(Optional.of(new ProductResponse()));
+
+        // When + Then: an update does not touch the stock, so it does not ask for it
+        mockMvc.perform(put("/api/products/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Kalem", "price": 10.50}
+                                """))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void changeStock_unknownProduct_returns404() throws Exception {
+        // Given
+        when(productService.changeStock(99L, 5)).thenReturn(Optional.empty());
+
+        // When + Then
+        mockMvc.perform(patch("/api/products/99/stock")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"change": 5}
+                                """))
+                .andExpect(status().isNotFound());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.ecommerce.product.service;
 
+import com.ecommerce.product.dto.ProductRequest;
 import com.ecommerce.product.dto.StockItem;
 import com.ecommerce.product.model.Product;
 import com.ecommerce.product.repository.ProductRepository;
@@ -24,8 +25,9 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Ten orders for the last unit at the same moment, on a real PostgreSQL container. */
+/** Sales that happen at the same moment as another order or a product edit, on a real PostgreSQL container. */
 @Testcontainers
 @DataJpaTest(properties = {
         "spring.cloud.config.enabled=false",
@@ -76,6 +78,58 @@ class ProductServiceConcurrencyTest {
         }
         assertThat(succeeded).isEqualTo(1);
         assertThat(productRepository.findById(id).orElseThrow().getStockQuantity()).isZero();
+    }
+
+    @Test
+    void updateProduct_stockSoldWhileEditing_keepsTheSale() {
+        // Given: the seller opens the edit form, it shows the current stock
+        Long id = saveProductWithStock(10);
+        ProductRequest form = new ProductRequest();
+        form.setName("New name");
+        form.setPrice(new BigDecimal("12.00"));
+        form.setStockQuantity(10);
+
+        // ...and a customer buys 4 before the form is saved
+        productService.reserveStock(List.of(new StockItem(id, 4)));
+
+        // When
+        productService.updateProduct(id, form);
+
+        // Then
+        Product saved = productRepository.findById(id).orElseThrow();
+        assertThat(saved.getName()).isEqualTo("New name");
+        assertThat(saved.getStockQuantity()).isEqualTo(6);
+    }
+
+    @Test
+    void save_productReadBeforeASale_keepsTheSale() {
+        // Given: update and delete read the product first; a customer buys 4 right after that read
+        Long id = saveProductWithStock(10);
+        Product readBeforeTheSale = productRepository.findById(id).orElseThrow();
+        productService.reserveStock(List.of(new StockItem(id, 4)));
+
+        // When
+        readBeforeTheSale.setActive(false);
+        productRepository.save(readBeforeTheSale);
+
+        // Then
+        Product saved = productRepository.findById(id).orElseThrow();
+        assertThat(saved.getActive()).isFalse();
+        assertThat(saved.getStockQuantity()).isEqualTo(6);
+    }
+
+    @Test
+    void changeStock_addsOrTakesUnits_butNeverBelowZero() {
+        // Given
+        Long id = saveProductWithStock(10);
+
+        // When + Then: 10 + 5 - 3 = 12
+        productService.changeStock(id, 5);
+        assertThat(productService.changeStock(id, -3).orElseThrow().getStockQuantity()).isEqualTo(12);
+
+        // ...and taking 13 from 12 is refused
+        assertThatThrownBy(() -> productService.changeStock(id, -13)).isInstanceOf(InsufficientStockException.class);
+        assertThat(productRepository.findById(id).orElseThrow().getStockQuantity()).isEqualTo(12);
     }
 
     private boolean tryToReserveOne(Long productId) {

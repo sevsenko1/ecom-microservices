@@ -11,6 +11,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
+// One line per product in a cart; CartItemRepository.addQuantity relies on it
+@Table(uniqueConstraints = @UniqueConstraint(name = "uk_cart_item_user_product", columnNames = {"user_id", "product_id"}))
 @Data
 @NoArgsConstructor
 public class CartItem {

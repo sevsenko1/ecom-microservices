@@ -32,4 +32,10 @@ public interface ProductRepository extends JpaRepository<Product,Long> {
     @Modifying
     @Query("UPDATE products p SET p.stockQuantity = p.stockQuantity + :quantity WHERE p.id = :id")
     int increaseStock(@Param("id") Long id, @Param("quantity") int quantity);
+
+    /** @return 0 if the product is missing or inactive, or if the stock would drop below zero */
+    @Modifying
+    @Query("UPDATE products p SET p.stockQuantity = p.stockQuantity + :change " +
+            "WHERE p.id = :id AND p.active = true AND p.stockQuantity + :change >= 0")
+    int changeStock(@Param("id") Long id, @Param("change") int change);
 }
