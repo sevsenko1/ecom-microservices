@@ -54,21 +54,8 @@ public class CartService {
             return false;
         }
 
-        CartItem existingCartItem= cartItemRepository.findByUserIdAndProductId(userId,request.getProductId());
-        if(existingCartItem !=null){//update the quantity
-            existingCartItem.setQuantity(existingCartItem.getQuantity()+ request.getQuantity());//quantity updated
-            existingCartItem.setPrice(productResponse.getPrice());// unit price, refreshed from product-service
-            cartItemRepository.save(existingCartItem);
-        }else{// create new cartItem
-            CartItem cartItem=new CartItem();
-            cartItem.setUserId(userId);
-            cartItem.setProductId(request.getProductId());
-            cartItem.setQuantity(request.getQuantity());
-            cartItem.setPrice(productResponse.getPrice());// unit price
-            cartItemRepository.save(cartItem);
-        }
-
-
+        // the price is the unit price, refreshed from product-service
+        cartItemRepository.addQuantity(userId, request.getProductId(), request.getQuantity(), productResponse.getPrice());
         return true;
     }
 
@@ -91,7 +78,13 @@ public class CartService {
         return false;
     }
 
-    public void clearCart(String userId) {
-        cartItemRepository.deleteByUserId(userId);;
+    /** The cart, locked until the caller's transaction ends, so that only one order can be made from it. */
+    public List<CartItem> getCartForOrder(String userId) {
+        return cartItemRepository.findByUserIdForUpdate(userId);
+    }
+
+    /** Removes only the given lines: a product added while the order was being placed stays in the cart. */
+    public void removeItems(List<CartItem> items) {
+        cartItemRepository.deleteAll(items);
     }
 }
