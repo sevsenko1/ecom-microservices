@@ -2,12 +2,14 @@ package com.ecommerce.product.controller;
 
 import com.ecommerce.product.dto.ProductRequest;
 import com.ecommerce.product.dto.ProductResponse;
+import com.ecommerce.product.dto.StockChange;
 import com.ecommerce.product.dto.StockItem;
 import com.ecommerce.product.service.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.service.annotation.GetExchange;
 
@@ -22,7 +24,7 @@ public class ProductController {
     private final ProductService productService;
 
     @PostMapping
-    public ResponseEntity<ProductResponse> createProduct(@Valid @RequestBody ProductRequest productRequest){
+    public ResponseEntity<ProductResponse> createProduct(@Validated(ProductRequest.OnCreate.class) @RequestBody ProductRequest productRequest){
         return new ResponseEntity<ProductResponse>(productService.createProduct(productRequest),
                 HttpStatus.CREATED);
     }
@@ -56,6 +58,16 @@ public class ProductController {
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
 
+    }
+
+    /** Restocks or corrects a product. Relative on purpose: "+5" stays right even if one is sold meanwhile. */
+    @PatchMapping("/{id}/stock")
+    public ResponseEntity<ProductResponse> changeStock(
+            @PathVariable Long id,
+            @Valid @RequestBody StockChange stockChange){
+        return productService.changeStock(id, stockChange.change())
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @DeleteMapping ("/{id}")

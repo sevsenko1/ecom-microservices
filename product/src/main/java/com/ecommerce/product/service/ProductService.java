@@ -24,6 +24,7 @@ public class ProductService {
     public ProductResponse createProduct(ProductRequest productRequest) {
         Product product= new Product();
         updateProductFromRequest(product,productRequest);
+        product.setStockQuantity(productRequest.getStockQuantity());
         Product savedProduct= productRepository.save(product);
 
         return mapToProductResponse(savedProduct);
@@ -48,9 +49,9 @@ public class ProductService {
         product.setDescription(productRequest.getDescription());
         product.setPrice(productRequest.getPrice());
         product.setImageUrl(productRequest.getImageUrl());
-        product.setStockQuantity(productRequest.getStockQuantity());
     }
 
+    /** Changes everything but the stock, see {@link #changeStock}. */
     public Optional<ProductResponse> updateProduct(Long id, ProductRequest productRequest) {
       return   productRepository.findById(id)
                 .map(existingProduct ->{
@@ -58,6 +59,16 @@ public class ProductService {
                     Product savedProduct= productRepository.save(existingProduct);
                     return mapToProductResponse(savedProduct);
                 });
+    }
+
+    @Transactional
+    public Optional<ProductResponse> changeStock(Long id, int change) {
+        boolean changed = productRepository.changeStock(id, change) == 1;
+        Optional<Product> product = productRepository.findByIdAndActiveTrue(id);
+        if (!changed && product.isPresent()) {
+            throw new InsufficientStockException(id);
+        }
+        return product.map(this::mapToProductResponse);
     }
 
     public List<ProductResponse> getAllProducts() {

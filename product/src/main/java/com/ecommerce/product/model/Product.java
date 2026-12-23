@@ -1,5 +1,6 @@
 package com.ecommerce.product.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -23,6 +24,9 @@ public class Product {
     private String name;
     private String description;
     private BigDecimal price;
+    // Saving a product never writes its stock: the value in memory may be older than the last sale.
+    // Stock only changes through the UPDATE statements in ProductRepository.
+    @Column(updatable = false)
     private Integer stockQuantity;
     private String category;
     private String imageUrl;
