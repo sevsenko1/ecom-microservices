@@ -66,6 +66,24 @@ class UserServiceTest {
     }
 
     @Test
+    void updateUserByKeycloakId_changesTheGivenFieldAndKeepsTheRest() {
+        // Given
+        User ayse = user(KEYCLOAK_ID, "Ayse");
+        when(userRepository.findByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.of(ayse));
+        UserRequest request = new UserRequest();
+        request.setPhone("5550000000");
+
+        // When
+        boolean updated = userService.updateUserByKeycloakId(KEYCLOAK_ID, request);
+
+        // Then
+        assertThat(updated).isTrue();
+        verify(userRepository).save(ayse);
+        assertThat(ayse.getPhone()).isEqualTo("5550000000");
+        assertThat(ayse.getFirstName()).isEqualTo("Ayse");
+    }
+
+    @Test
     void fetchUserByKeycloakId_knownId_returnsTheUser() {
         // Given
         when(userRepository.findByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.of(user(KEYCLOAK_ID,"Ayse")) );

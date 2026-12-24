@@ -71,7 +71,7 @@ class SecurityConfigTest {
     @Test
     void userRole_cannotCreateProducts() {
         webTestClient.mutateWith(mockJwt().authorities(new SimpleGrantedAuthority( "ROLE_USER" )))
-                . post().uri( "/api/products" )
+                . post().uri("/api/products")
                 .exchange()
                 .expectStatus().isForbidden();
     }
@@ -104,10 +104,26 @@ class SecurityConfigTest {
                 .expectStatus().isOk();
     }
 
+    @Test
+    void userRole_canReadOwnProfile() {
+        webTestClient.mutateWith(mockJwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                .get().uri("/api/users/me")
+                .exchange()
+                .expectStatus().isOk();
+    }
+
+    @Test
+    void userRole_cannotListAllUsers() {
+        webTestClient.mutateWith(mockJwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                .get().uri("/api/users")
+                .exchange()
+                .expectStatus().isForbidden();
+    }
+
     /** Stands in for the services behind the gateway: every allowed request gets 200. */
     @RestController
     static class StandInController {
-        @GetMapping({"/api/orders", "/api/products", "/actuator/health", "/api/users"})
+        @GetMapping({"/api/orders", "/api/products", "/actuator/health", "/api/users", "/api/users/me"})
         String get() {
             return "ok";
         }

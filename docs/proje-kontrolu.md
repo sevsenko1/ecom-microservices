@@ -45,8 +45,10 @@ Düzeltilen maddeler `[x]` ile işaretli. Daha önce bilinen eksikler [TODO.md](
 
 ## 2. Eksik özellikler
 
-- [ ] **Müşteri siparişlerini göremiyor.** Sadece `POST /api/orders` var; `GET /api/orders` ve `GET /api/orders/{id}` yok.
+- [x] **Müşteri siparişlerini göremiyor.** Sadece `POST /api/orders` var; `GET /api/orders` ve `GET /api/orders/{id}` yok.
   Müşterinin en doğal beklentisi ve mülakatta ilk sorulacak eksiklerden biri.
+  - **Düzeltildi (24 Aralık 2026):** `GET /api/orders` müşterinin kendi siparişlerini ürünleriyle, en yeniden eskiye listeliyor.
+    Liste ayrıntıyı da içerdiği için `GET /api/orders/{id}` eklenmedi.
 - [ ] **`createdAt` ve `updatedAt` kullanıcılarda hep boş.** `@CreatedDate` var ama `@EnableMongoAuditing` yok.
   (Test çıktısında görüldü: `createdAt=null`.)
 - [ ] **Sipariş, sepete eklendiği andaki fiyatı kullanıyor.** Fiyat sonradan değişirse müşteri eski fiyatı öder. Bu bir
@@ -99,7 +101,7 @@ Düzeltilen maddeler `[x]` ile işaretli. Daha önce bilinen eksikler [TODO.md](
 
 ## Testlerin görmediği yerler
 
-76 test var ama şunlar test edilmiyor: `KeyCloakAdminService` (409/400 çevirisi dahil), `UserController`'ın okuma uçları, gateway
+83 test var ama şunlar test edilmiyor: `KeyCloakAdminService` (409/400 çevirisi dahil), `UserController`'ın id ile okuma uçları, gateway
 rotalarının çoğu, Kafka olayının
 gerçekten gitmesi. 1. bölümdeki hatalar düzeltilirken her birine testi de yazılmalı; çoğu bu yüzden gözden kaçmış.
 

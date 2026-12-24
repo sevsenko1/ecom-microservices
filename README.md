@@ -158,13 +158,14 @@ Bütün istekler gateway üzerinden (`http://localhost:8080`) ve `Authorization:
 | `PATCH` | `/api/products/{id}/stock` | `PRODUCT` | Stoğu artırır ya da azaltır: `{"change": 5}` |
 | `GET` / `POST` | `/api/cart` | `USER`, `ORDER` | Sepeti gösterir / ürün ekler |
 | `DELETE` | `/api/cart/items/{productId}` | `USER`, `ORDER` | Sepetten çıkarır |
+| `GET` | `/api/orders` | `USER`, `ORDER` | Kendi siparişlerini listeler, en yenisi üstte |
 | `POST` | `/api/orders` | `USER`, `ORDER` | Sepeti siparişe çevirir |
-| `GET` / `POST` | `/api/users` | `USER` | Listeler / kaydeder |
-| `GET` / `PUT` | `/api/users/{id}` | `USER` | Getirir / günceller |
+| `POST` | `/api/users` | `USER` | Kaydeder |
+| `GET` / `PUT` | `/api/users/me` | `USER` | Kendi profilini getirir / günceller |
 
 ## Testler
 
-7 serviste toplam 76 test var ve her pull request'te GitHub Actions üzerinde çalışır.
+7 serviste toplam 83 test var ve her pull request'te GitHub Actions üzerinde çalışır.
 
 | Tür | Araç | Örnek |
 |---|---|---|
@@ -190,7 +191,7 @@ Docker açık olmalı (Testcontainers için), ama compose stack'i gerekmez. Test
 ## Bilinen eksikler
 
 - Gateway üzerinden kayıt olmak için token gerekiyor; kayıt ucu herkese açılmalı.
-- `USER` rolündeki herkes bütün kullanıcıları görebiliyor ve güncelleyebiliyor.
+- Yönetici rolü yok; kullanıcıları listelemek gateway üzerinden kimseye açık değil.
 - Servisler gateway'e güveniyor, token'ı kendileri doğrulamıyor.
 
 Tam liste: [TODO.md](TODO.md)

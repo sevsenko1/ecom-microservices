@@ -81,7 +81,9 @@ Local vs Docker:
 
 Security rules (gateway `SecurityConfig`):
 - `GET /api/products/**`: `USER` or `PRODUCT`; product create/update/delete: `PRODUCT` only.
-- `/api/orders/**`, `/api/cart/**`: `ORDER` or `USER`. `/api/users/**`: `USER`.
+- `/api/orders/**`, `/api/cart/**`: `ORDER` or `USER`.
+- `/api/users/me` and `POST /api/users`: `USER`. Everything else under `/api/users/**` is closed at the gateway (403);
+  order-service and the smoke test call user-service directly.
 - `GET /actuator/health` is public; health details need a token.
 - Actuator exposure: services `health,info,prometheus`, gateway `health,info`, configserver `health,info,busrefresh`.
 

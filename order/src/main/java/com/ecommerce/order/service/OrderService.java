@@ -69,6 +69,12 @@ public class OrderService {
         return Optional.of(mapToOrderResponse(savedOrder));
     }
 
+    public List<OrderResponse> getOrders(String userId) {
+        return orderRepository.findByUserIdOrderByIdDesc(userId).stream()
+                .map(this::mapToOrderResponse)
+                .toList();
+    }
+
     /**
      * Runs in one transaction that starts by locking the cart. A second click waits for that lock
      * and then finds the cart empty, instead of ordering the same items again.
