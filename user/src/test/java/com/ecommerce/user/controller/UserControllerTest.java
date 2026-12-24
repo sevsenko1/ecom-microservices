@@ -1,6 +1,7 @@
 package com.ecommerce.user.controller;
 
 import com.ecommerce.user.dto.UserRequest;
+import com.ecommerce.user.dto.UserResponse;
 import com.ecommerce.user.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,11 +12,14 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.Optional;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -72,6 +76,36 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.errors.email").exists());
 
         verify(userService, never()).addUser(any());
+    }
+
+    @Test
+    void getMe_returnsTheUserFromTheHeader() throws Exception {
+        // Given
+        UserResponse ayse = new UserResponse();
+        ayse.setFirstName("Ayse");
+        when(userService.fetchUserByKeycloakId("kc-ayse")).thenReturn(Optional.of(ayse));
+
+        // When / Then
+        mockMvc.perform(get("/api/users/me").header( "X-User-ID" , "kc-ayse"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.firstName").value("Ayse"));
+    }
+
+    @Test
+    void updateMe_updatesTheUserFromTheHeader() throws Exception {
+        // Given
+        when(userService.updateUserByKeycloakId(eq("kc-ayse"), any(UserRequest.class))).thenReturn(true);
+
+        // When / Then
+        mockMvc.perform(put("/api/users/me").header("X-User-ID", "kc-ayse")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"phone": "5550000000"}
+                                """))
+                .andExpect(status().isOk());
+
+        // ...and "me" was not taken for an id
+        verify(userService, never()).updateUser(any(), any());
     }
 
     @Test

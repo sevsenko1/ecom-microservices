@@ -33,6 +33,22 @@ public class UserController {
         return new ResponseEntity<>(userService.fetchAllUsers(), HttpStatus.OK);
     }
 
+    /** The caller's own profile. The gateway sets X-User-ID from the token, so nobody can ask for someone else's. */
+    @GetMapping("/me")
+    public ResponseEntity<UserResponse> getMe(@RequestHeader("X-User-ID") String keycloakId) {
+        return userService.fetchUserByKeycloakId(keycloakId)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/me")
+    public ResponseEntity<String> updateMe(@RequestHeader("X-User-ID") String keycloakId,
+                                           @Valid @RequestBody UserRequest updatedUserRequest) {
+        if (userService.updateUserByKeycloakId(keycloakId, updatedUserRequest))
+            return ResponseEntity.ok("user updated successfully!");
+        return ResponseEntity.notFound().build();
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<UserResponse> getUser(@PathVariable String id) {
         log.info("Request received for user: {}", id);

@@ -99,7 +99,15 @@ public class UserService {
     }
 
     public boolean updateUser(String id,UserRequest updatedUserRequest){
-        return userRepository.findById((id))
+        return update(userRepository.findById((id)), updatedUserRequest);
+    }
+
+    public boolean updateUserByKeycloakId(String keycloakId, UserRequest updatedUserRequest) {
+        return update(userRepository.findByKeycloakId(keycloakId), updatedUserRequest);
+    }
+
+    private boolean update(Optional<User> user, UserRequest updatedUserRequest) {
+        return user
                 .map(existingUser -> {
                     updateUserFromRequest(existingUser,updatedUserRequest);
                     userRepository.save(existingUser);

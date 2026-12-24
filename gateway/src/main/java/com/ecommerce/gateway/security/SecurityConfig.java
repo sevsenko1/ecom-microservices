@@ -34,7 +34,11 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.GET, "/api/products/**").hasAnyRole("PRODUCT", "USER")
                         .pathMatchers("/api/products/**").hasRole("PRODUCT")
                         .pathMatchers("/api/orders/**", "/api/cart/**").hasAnyRole("ORDER", "USER")
-                        .pathMatchers("/api/users/**").hasRole("USER")
+                        // Customers reach only their own profile. Listing users and access by id stay
+                        // internal: order-service calls user-service directly, not through the gateway.
+                        .pathMatchers("/api/users/me").hasRole("USER")
+                        .pathMatchers(HttpMethod.POST, "/api/users").hasRole("USER")
+                        .pathMatchers("/api/users/**").denyAll()
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth2 ->
                         oauth2.jwt(jwt -> jwt
