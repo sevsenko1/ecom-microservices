@@ -60,7 +60,7 @@ class UserIdHeaderFilterTest {
         StepVerifier.create(result).verifyComplete() ;
 
         // Then
-        assertThat(passedOn.get().getRequest().getHeaders().containsKey("X-User-ID")).isFalse();
+        assertThat(passedOn.get().getRequest().getHeaders().containsHeader("X-User-ID")).isFalse();
     }
 
     private static Jwt jwtFor(String subject) {
