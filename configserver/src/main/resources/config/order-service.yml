@@ -26,11 +26,9 @@ spring:
 #    virtual-host: ${RABBITMQ_VHOST:/}
 #    connection-timeout: 30000
   jpa:
-    database: POSTGRESQL
     show-sql: true
     hibernate:
       ddl-auto: update
-    database-platform: org.hibernate.dialect.PostgreSQLDialect
 
 server:
   port: 8083
