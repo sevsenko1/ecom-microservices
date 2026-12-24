@@ -76,9 +76,11 @@ Düzeltilen maddeler `[x]` ile işaretli. Daha önce bilinen eksikler [TODO.md](
   ayarı yok. Stack açıkken bilgisayar kapanırsa sonraki açılışta servisler gelir, bunlar gelmez ve servisler yine sürekli
   yeniden başlar. Hepsine `restart: unless-stopped`.
   - **Düzeltildi (23 Aralık 2026):** Beş servise de `restart: unless-stopped` eklendi.
-- [ ] **Spring Boot 3.4.4 eski.** Serinin son sürümü 3.4.13 ve 3.4 için ücretsiz destek Aralık 2025'te bitti. Önce
+- [x] **Spring Boot 3.4.4 eski.** Serinin son sürümü 3.4.13 ve 3.4 için ücretsiz destek Aralık 2025'te bitti. Önce
   3.4.13'e, sonra 3.5'e geçilmeli. CI artık bunu güvenle denemeyi sağlıyor. Ayrıca bir serviste Spring Cloud 2024.0.1,
   diğerlerinde 2024.0.0 var.
+  - **Düzeltildi (24 Aralık 2026):** Yedi servis de Spring Boot 3.5.16 ve Spring Cloud 2025.0.3 kullanıyor.
+- [ ] **Spring Boot 4'e geçilmeli.** 3.5'in ücretsiz desteği de Haziran 2026'da bitti. Büyük bir geçiş, ayrı bir PR olmalı.
 - [ ] **Bağımlılık güncellemelerini takip eden bir şey yok.** Dependabot eklenebilir.
 - [ ] **`latest` imajlar.** MongoDB (testlerde de), pgAdmin ve Zipkin sabit sürüme bağlı değil; bir gün hiçbir değişiklik
   yapmadan CI kırılabilir.
