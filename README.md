@@ -47,7 +47,7 @@ servislerin birbirini adıyla bulmasını sağlar. İstekler servisler arasında
 | `configserver` | Merkezi ayarlar | – |
 | `eureka` | Servis kaydı | – |
 
-**Teknolojiler:** Java 21, Spring Boot 3.5, Spring Cloud 2025.0, Spring Security (OAuth2 / JWT), Keycloak, Kafka, RabbitMQ
+**Teknolojiler:** Java 21, Spring Boot 4.2, Spring Cloud 2026.0, Spring Security (OAuth2 / JWT), Keycloak, Kafka, RabbitMQ
 (Cloud Bus), PostgreSQL, MongoDB, Redis, Resilience4j, Zipkin, Docker Compose, JUnit 5, Mockito, Testcontainers,
 GitHub Actions.
 
@@ -165,7 +165,7 @@ Bütün istekler gateway üzerinden (`http://localhost:8080`) ve `Authorization:
 
 ## Testler
 
-7 serviste toplam 83 test var ve her pull request'te GitHub Actions üzerinde çalışır.
+7 serviste toplam 84 test var ve her pull request'te GitHub Actions üzerinde çalışır.
 
 | Tür | Araç | Örnek |
 |---|---|---|

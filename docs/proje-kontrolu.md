@@ -80,7 +80,9 @@ Düzeltilen maddeler `[x]` ile işaretli. Daha önce bilinen eksikler [TODO.md](
   3.4.13'e, sonra 3.5'e geçilmeli. CI artık bunu güvenle denemeyi sağlıyor. Ayrıca bir serviste Spring Cloud 2024.0.1,
   diğerlerinde 2024.0.0 var.
   - **Düzeltildi (24 Aralık 2026):** Yedi servis de Spring Boot 3.5.16 ve Spring Cloud 2025.0.3 kullanıyor.
-- [ ] **Spring Boot 4'e geçilmeli.** 3.5'in ücretsiz desteği de Haziran 2026'da bitti. Büyük bir geçiş, ayrı bir PR olmalı.
+- [x] **Spring Boot 4'e geçilmeli.** 3.5'in ücretsiz desteği de Haziran 2026'da bitti. Büyük bir geçiş, ayrı bir PR olmalı.
+  - **Düzeltildi (24 Aralık 2026):** Yedi servis de Spring Boot 4.2.1 ve Spring Cloud 2026.0.1 kullanıyor.
+- [ ] **`RestTemplate` kaldırılacak.** `KeyCloakAdminService` kullanıyor; `RestClient`'a geçmeli, zaman aşımı da o sırada eklenebilir.
 - [ ] **Bağımlılık güncellemelerini takip eden bir şey yok.** Dependabot eklenebilir.
 - [ ] **`latest` imajlar.** MongoDB (testlerde de), pgAdmin ve Zipkin sabit sürüme bağlı değil; bir gün hiçbir değişiklik
   yapmadan CI kırılabilir.
@@ -103,7 +105,7 @@ Düzeltilen maddeler `[x]` ile işaretli. Daha önce bilinen eksikler [TODO.md](
 
 ## Testlerin görmediği yerler
 
-83 test var ama şunlar test edilmiyor: `KeyCloakAdminService` (409/400 çevirisi dahil), `UserController`'ın id ile okuma uçları, gateway
+84 test var ama şunlar test edilmiyor: `KeyCloakAdminService` (409/400 çevirisi dahil), `UserController`'ın id ile okuma uçları, gateway
 rotalarının çoğu, Kafka olayının
 gerçekten gitmesi. 1. bölümdeki hatalar düzeltilirken her birine testi de yazılmalı; çoğu bu yüzden gözden kaçmış.
 
