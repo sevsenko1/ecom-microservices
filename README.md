@@ -47,7 +47,7 @@ servislerin birbirini adıyla bulmasını sağlar. İstekler servisler arasında
 | `configserver` | Merkezi ayarlar | – |
 | `eureka` | Servis kaydı | – |
 
-**Teknolojiler:** Java 21, Spring Boot 3.4, Spring Cloud 2024.0, Spring Security (OAuth2 / JWT), Keycloak, Kafka, RabbitMQ
+**Teknolojiler:** Java 21, Spring Boot 3.5, Spring Cloud 2025.0, Spring Security (OAuth2 / JWT), Keycloak, Kafka, RabbitMQ
 (Cloud Bus), PostgreSQL, MongoDB, Redis, Resilience4j, Zipkin, Docker Compose, JUnit 5, Mockito, Testcontainers,
 GitHub Actions.
 

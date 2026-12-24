@@ -1,7 +1,7 @@
 # ecom-microservices
 
 E-commerce microservices built while following a Spring Boot / Spring Cloud course.
-Spring Boot 3.4.4, Java 21, Spring Cloud 2024.0.x. Each service is a standalone Maven
+Spring Boot 3.5.16, Java 21, Spring Cloud 2025.0.x. Each service is a standalone Maven
 project with its own `mvnw` (there is no parent POM).
 
 ## Services
