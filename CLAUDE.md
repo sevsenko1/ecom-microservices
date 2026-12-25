@@ -15,6 +15,7 @@ project with its own `mvnw` (there is no parent POM).
 | product | 8081 | Products in PostgreSQL | PostgreSQL |
 | order | 8083 | Cart and orders. Calls user/product through `@LoadBalanced` RestClient + HTTP interfaces; publishes `OrderCreatedEvent` to Kafka (`createOrder-out-0` → `order.exchange`) | PostgreSQL, Kafka, Eureka |
 | notification | – | Consumes `order.exchange` from Kafka (`orderCreated` function). No web server, so no HTTP or health endpoint (`server.port: 8084` has no effect). Does not use the config server | Kafka |
+| mcp-server | 8085 | MCP server for AI assistants (Spring AI, stateless, `/mcp`). Read-only tools `search_products` and `get_product` in `ShopTools`. Needs a Keycloak token and forwards it to the gateway. No config server, no Eureka. Flow and reasons: `docs/mcp-server.md` | Gateway, Keycloak |
 
 Caller identity: cart and order read the user from the `X-User-ID` header. The gateway
 (`UserIdHeaderFilter`) removes any client-sent `X-User-ID` and sets it to the JWT subject,
@@ -60,8 +61,9 @@ Set these to container names when running in Docker.
 | `MONGO_URI` | user | – |
 | `KAFKA_BROKERS` | order, notification | `localhost:9092` |
 | `REDIS_HOST`, `REDIS_PORT` | gateway | `localhost`, `6379` |
-| `KEYCLOAK_ISSUER_URI` | gateway | `http://localhost:8443/realms/ecom-app` |
-| `KEYCLOAK_JWK_SET_URI` | gateway | `http://localhost:8443/realms/ecom-app/protocol/openid-connect/certs` |
+| `GATEWAY_URL` | mcp-server | `http://localhost:8080` |
+| `KEYCLOAK_ISSUER_URI` | gateway, mcp-server | `http://localhost:8443/realms/ecom-app` |
+| `KEYCLOAK_JWK_SET_URI` | gateway, mcp-server | `http://localhost:8443/realms/ecom-app/protocol/openid-connect/certs` |
 | `KEYCLOAK_URL` | user | `http://localhost:8443` |
 | `KEYCLOAK_ADMIN_USERNAME`, `KEYCLOAK_ADMIN_PASSWORD` | user (Keycloak Admin API) | – (set in `user/.env`) |
 | `ZIPKIN_URL` | gateway, user, product, order | `http://localhost:9411/api/v2/spans` |
@@ -135,6 +137,7 @@ Do not assume these work; the full list is in `TODO.md` and `docs/proje-kontrolu
 - If releasing stock fails it is only logged. If the reserve call times out after product-service took the stock, it is not released.
 - `OrderCreatedEvent` is sent after the commit, without an outbox: a crash in between loses it.
 - The schema is managed by `ddl-auto: update`; there are no migrations.
+- mcp-server passes the caller's token on as it is; Keycloak token exchange would be the right way.
 - In order only `@Retry` on `addToCart` guards calls to other services; there is no circuit breaker.
 
 ## Build and test
