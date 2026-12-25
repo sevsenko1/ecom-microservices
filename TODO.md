@@ -49,4 +49,4 @@
 ## Öncelik 4: Dokümantasyon
 
 - [x] README baştan yazıldı (19 Aralık 2026): mimari diyagramı, ilk kurulum, Postman akışı, testler.
-- [ ] OpenAPI/Swagger (springdoc) ile API dokümantasyonu.
+- [x] OpenAPI/Swagger (springdoc) ile API dokümantasyonu. **Yapıldı (25 Aralık 2026):** `/swagger-ui.html`, gateway üzerinde.
