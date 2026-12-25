@@ -31,6 +31,9 @@ gateway, user, product and order import their config from the config server
 (`spring.config.import`). Their own `application.yml` only holds the app name and that import; user also sets
 `auto-index-creation` there, which the unique index on `User.email` needs.
 
+Timeouts for calls to other services and to Keycloak are `spring.http.clients.*` in the config server files. They only apply
+to Spring Boot's own `RestClient.Builder`; `RestClientConfig` in order builds its own and passes them on by hand.
+
 Config changes: restart the service to apply them. `/actuator/busrefresh` does not work: configserver has no
 Cloud Bus dependency (only user and product do), and no class uses `@RefreshScope`.
 
@@ -103,7 +106,7 @@ Security rules (gateway `SecurityConfig`):
   so anyone who can reach their ports directly can act as any user.
 - `GET /api/products/**`: `USER` or `PRODUCT`; product create/update/delete: `PRODUCT` only.
 - `/api/orders/**`, `/api/cart/**`: `ORDER` or `USER`.
-- `/api/users/me` and `POST /api/users`: `USER`. Everything else under `/api/users/**` is closed at the gateway (403);
+- `POST /api/users` (registration) is public. `/api/users/me`: `USER`. Everything else under `/api/users/**` is closed at the gateway (403);
   order-service and the smoke test call user-service directly.
 - `GET /actuator/health` is public; health details need a token.
 - Actuator exposure: services `health,info,prometheus`, gateway `health,info`, configserver `health,info`
@@ -125,9 +128,9 @@ directly on user (8082) and product (8081), then runs the order flow through the
 ## Known limits
 
 Do not assume these work; the full list is in `TODO.md` and `docs/proje-kontrolu.md`.
-- `POST /api/users` needs a `USER` token, so a new customer cannot register through the gateway.
-- No timeouts on calls between services or to Keycloak. Stock is reserved while the cart is locked in a transaction.
-- If releasing stock fails it is only logged. If the reserve call fails after product-service took the stock, it is not released.
+- Registration is public but has no rate limit and no email verification.
+- Stock is reserved while the cart is locked in a transaction.
+- If releasing stock fails it is only logged. If the reserve call times out after product-service took the stock, it is not released.
 - `OrderCreatedEvent` is sent after the commit, without an outbox: a crash in between loses it.
 - The schema is managed by `ddl-auto: update`; there are no migrations.
 - In order only `@Retry` on `addToCart` is active. Its circuit breaker and rate limiter settings are unused.
