@@ -35,7 +35,7 @@ public class CartService {
         return cartItemRepository.findByUserId(userId);
     }
 
-    @Retry(name="retryBreaker",fallbackMethod = "addToCartFallBack")
+    @Retry(name="retryBreaker")
     public boolean addToCart(String userId, CartItemRequest request) {
         ProductResponse productResponse =productServiceClient.getProductDetails(request.getProductId());
         if(productResponse== null || productResponse.getStockQuantity()< request.getQuantity()) {
@@ -52,12 +52,6 @@ public class CartService {
         // the price is the unit price, refreshed from product-service
         cartItemRepository.addQuantity(userId, request.getProductId(), request.getQuantity(), productResponse.getPrice());
         return true;
-    }
-
-    public boolean addToCartFallBack(String userId,
-                                     CartItemRequest request,Exception exception){
-        log.error("Adding product {} to the cart failed after all retries", request.getProductId(), exception);
-        return false;
     }
 
     public boolean deleteItemFromCart(String userId, String productId) {

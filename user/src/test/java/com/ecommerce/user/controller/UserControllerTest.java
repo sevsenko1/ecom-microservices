@@ -11,11 +11,13 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -47,6 +49,18 @@ class UserControllerTest {
                 .andExpect(status().isOk());
 
         verify(userService).addUser(any(UserRequest.class));
+    }
+
+    @Test
+    void createUser_keycloakDown_returns503() throws Exception {
+        // Given
+        doThrow(new ResourceAccessException("connection refused")).when(userService).addUser(any());
+
+        // When / Then
+        mockMvc.perform(post("/api/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registration("ayse@example.com")))
+                .andExpect(status().isServiceUnavailable());
     }
 
     @Test

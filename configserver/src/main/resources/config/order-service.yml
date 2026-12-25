@@ -63,5 +63,9 @@ resilience4j:
   retry:
     instances:
       retryBreaker:
-        maxAttempts: 5
-        waitDuration: 5s
+        maxAttempts: 3
+        waitDuration: 500ms
+        # Only failures that may pass by themselves; asking again does not help with anything else
+        retryExceptions:
+          - org.springframework.web.client.ResourceAccessException
+          - org.springframework.web.client.HttpServerErrorException

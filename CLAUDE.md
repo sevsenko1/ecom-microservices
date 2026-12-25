@@ -34,6 +34,9 @@ gateway, user, product and order import their config from the config server
 Timeouts for calls to other services and to Keycloak are `spring.http.clients.*` in the config server files. They only apply
 to Spring Boot's own `RestClient.Builder`; `RestClientConfig` in order builds its own and passes them on by hand.
 
+When another service or Keycloak is down, hangs or answers with a 5xx, order and user answer 503
+(`ApiExceptionHandler`). `addToCart` first tries three times (`retryBreaker` in `config/order-service.yml`).
+
 Config changes: restart the service to apply them; there is no live refresh.
 
 ## Infrastructure

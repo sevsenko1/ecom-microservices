@@ -12,6 +12,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.web.client.RestClient;
 
+import java.io.IOException;
+
 @Configuration
 public class RestClientConfig {
 
@@ -30,12 +32,27 @@ public class RestClientConfig {
                                                 HttpClientSettings settings){
         // The settings carry the timeouts from spring.http.clients; a plain builder() would ignore them.
         RestClient.Builder builder=RestClient.builder()
-                .requestFactory(requestFactoryBuilder.build(settings));
+                .requestFactory(requestFactoryBuilder.build(settings))
+                .requestInterceptor(reportMissingInstanceAsUnavailable());
 
         if(observationRegistry!= null){
             builder.requestInterceptor(createTracingInterceptor());
         }
         return builder;
+    }
+
+    /**
+     * The load balancer throws IllegalStateException when Eureka knows no instance of a service.
+     * As an IOException it reaches callers as ResourceAccessException, like a refused connection.
+     */
+    private ClientHttpRequestInterceptor reportMissingInstanceAsUnavailable() {
+        return (request, body, execution) -> {
+            try {
+                return execution.execute(request, body);
+            } catch (IllegalStateException e) {
+                throw new IOException(e.getMessage(), e);
+            }
+        };
     }
 
     private ClientHttpRequestInterceptor createTracingInterceptor() {
