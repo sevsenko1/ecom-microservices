@@ -248,6 +248,24 @@ services:
     networks:
       - backend
 
+  # Lets AI assistants use the shop (docs/mcp-server.md). Talks to the gateway only.
+  mcp-server:
+    profiles: ["app"]
+    build: ./mcp-server
+    restart: unless-stopped
+    image: ecom/mcp-server
+    container_name: mcp-server
+    ports:
+      - "127.0.0.1:8085:8085"
+    environment:
+      GATEWAY_URL: http://gateway:8080
+      KEYCLOAK_ISSUER_URI: http://localhost:8443/realms/ecom-app
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/ecom-app/protocol/openid-connect/certs
+    depends_on:
+      - gateway
+    networks:
+      - backend
+
 networks:
   backend:
     driver: bridge

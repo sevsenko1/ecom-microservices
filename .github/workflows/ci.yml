@@ -22,7 +22,7 @@ jobs:
       # Let the other services finish, so one run shows everything that is broken.
       fail-fast: false
       matrix:
-        service: [configserver, eureka, gateway, notification, order, product, user]
+        service: [configserver, eureka, gateway, mcp-server, notification, order, product, user]
     defaults:
       run:
         working-directory: ${{ matrix.service }}

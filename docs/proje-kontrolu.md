@@ -112,7 +112,7 @@ Düzeltilen maddeler `[x]` ile işaretli. Daha önce bilinen eksikler [TODO.md](
 
 ## Testlerin görmediği yerler
 
-107 test var ama şunlar test edilmiyor: `KeyCloakAdminService`'in rol verme isteği, `UserController`'ın id ile okuma uçları, gateway
+111 test var ama şunlar test edilmiyor: `KeyCloakAdminService`'in rol verme isteği, `UserController`'ın id ile okuma uçları, gateway
 rotalarının çoğu, Kafka olayının
 gerçekten gitmesi. 1. bölümdeki hatalar düzeltilirken her birine testi de yazılmalı; çoğu bu yüzden gözden kaçmış.
 

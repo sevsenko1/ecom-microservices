@@ -15,6 +15,8 @@ hataları düzeltildi, testler, Docker kurulumu ve CI eklendi. Bulunan her sorun
 flowchart LR
     client([İstemci]) -->|JWT| gateway[Gateway :8080]
     client -.->|giriş| keycloak[(Keycloak)]
+    assistant([AI asistanı]) -->|MCP + JWT| mcp[MCP server :8085]
+    mcp --> gateway
 
     gateway --> user[User :8082]
     gateway --> product[Product :8081]
@@ -44,12 +46,13 @@ servislerin birbirini adıyla bulmasını sağlar. İstekler servisler arasında
 | `product` | Ürünler, arama, stok ayırma ve iade | PostgreSQL |
 | `order` | Sepet ve sipariş | PostgreSQL |
 | `notification` | Sipariş olaylarını dinler | – |
+| `mcp-server` | Claude gibi asistanların ürünlere bakmasını sağlar ([nasıl çalışıyor?](docs/mcp-server.md)) | – |
 | `configserver` | Merkezi ayarlar | – |
 | `eureka` | Servis kaydı | – |
 
 **Teknolojiler:** Java 21, Spring Boot 4.2, Spring Cloud 2026.0, Spring Security (OAuth2 / JWT), Keycloak, Kafka
 (Spring Cloud Stream), PostgreSQL, MongoDB, Redis, Resilience4j, Zipkin, Docker Compose, JUnit 5, Mockito, Testcontainers,
-Swagger UI, GitHub Actions.
+Swagger UI, Spring AI (MCP server), GitHub Actions.
 
 ## Öne çıkan kararlar
 
@@ -138,6 +141,7 @@ Servisler config server ve Eureka hazır olana kadar bekler; ilk açılış birk
 |---|---|
 | http://localhost:8080 | API (gateway) |
 | http://localhost:8080/swagger-ui.html | Swagger UI: bütün API, tarayıcıdan denenebilir |
+| http://localhost:8085/mcp | MCP server (token ister) |
 | http://localhost:8443 | Keycloak |
 | http://localhost:8761 | Eureka |
 | http://localhost:9411 | Zipkin |
@@ -178,9 +182,14 @@ Bütün istekler gateway üzerinden (`http://localhost:8080`) ve `Authorization:
 | `POST` | `/api/users` | Herkes | Kaydeder |
 | `GET` / `PUT` | `/api/users/me` | `USER` | Kendi profilini getirir / günceller |
 
+### Yapay zekâ asistanıyla
+
+Claude Code'a mağazayı tanıtıp "iphone var mı, en ucuzu hangisi?" diye sorabilirsin. Asistan senin token'ınla, sadece okuyarak arar.
+Adımlar, akış diyagramı ve kararların nedeni: [docs/mcp-server.md](docs/mcp-server.md).
+
 ## Testler
 
-7 serviste toplam 107 test var ve her pull request'te GitHub Actions üzerinde çalışır.
+8 serviste toplam 111 test var ve her pull request'te GitHub Actions üzerinde çalışır.
 
 | Tür | Araç | Örnek |
 |---|---|---|
