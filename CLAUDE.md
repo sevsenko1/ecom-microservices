@@ -8,13 +8,13 @@ project with its own `mvnw` (there is no parent POM).
 
 | Service | Port | Purpose | Talks to |
 |---|---|---|---|
-| configserver | 8888 | Spring Cloud Config, `native` profile. Service configs live in `configserver/src/main/resources/config/<app>.yml` | RabbitMQ (Cloud Bus) |
+| configserver | 8888 | Spring Cloud Config, `native` profile. Service configs live in `configserver/src/main/resources/config/<app>.yml` | RabbitMQ (connection only, see below) |
 | eureka | 8761 | Service registry | – |
-| gateway | 8080 | Spring Cloud Gateway. Routes are in `GatewayConfig.java` (not YAML); JWT resource server, Redis rate limiter, Resilience4j circuit breaker | Keycloak, Redis, Eureka |
+| gateway | 8080 | Spring Cloud Gateway. Routes are in `GatewayConfig.java` (not YAML); JWT resource server. Redis rate limiter, retry and Resilience4j circuit breaker on the product route only | Keycloak, Redis, Eureka |
 | user | 8082 | Users in MongoDB; registers users and assigns roles through the Keycloak Admin API (`KeyCloakAdminService`) | MongoDB, Keycloak, RabbitMQ |
 | product | 8081 | Products in PostgreSQL | PostgreSQL, RabbitMQ |
 | order | 8083 | Cart and orders. Calls user/product through `@LoadBalanced` RestClient + HTTP interfaces; publishes `OrderCreatedEvent` to Kafka (`createOrder-out-0` → `order.exchange`) | PostgreSQL, Kafka, Eureka |
-| notification | 8084 | Consumes `order.exchange` from Kafka (`orderCreated` function). Does not use the config server | Kafka |
+| notification | – | Consumes `order.exchange` from Kafka (`orderCreated` function). No web server, so no HTTP or health endpoint (`server.port: 8084` has no effect). Does not use the config server | Kafka |
 
 Caller identity: cart and order read the user from the `X-User-ID` header. The gateway
 (`UserIdHeaderFilter`) removes any client-sent `X-User-ID` and sets it to the JWT subject,
@@ -28,7 +28,11 @@ makes one order. Saving a `Product` never writes its stock (`updatable = false`)
 `PATCH /api/products/{id}/stock` and `{"change": 5}`.
 
 gateway, user, product and order import their config from the config server
-(`spring.config.import`). Their own `application.yml` only holds the app name.
+(`spring.config.import`). Their own `application.yml` only holds the app name and that import; user also sets
+`auto-index-creation` there, which the unique index on `User.email` needs.
+
+Config changes: restart the service to apply them. `/actuator/busrefresh` does not work: configserver has no
+Cloud Bus dependency (only user and product do), and no class uses `@RefreshScope`.
 
 ## Infrastructure
 
@@ -39,7 +43,7 @@ gateway, user, product and order import their config from the config server
 
 ## Environment variables
 
-Every address has a `localhost` default so the services still run on the host as before.
+Every address except `MONGO_URI` has a `localhost` default so the services still run on the host as before.
 Set these to container names when running in Docker.
 
 | Variable | Used by | Default |
@@ -62,6 +66,16 @@ The config server reads configs from the classpath, so editing a file under `con
 a configserver rebuild. To edit them live during local development, start the config server
 with `CONFIG_SEARCH_LOCATIONS=file:///<path to repo>/configserver/src/main/resources/config/`.
 
+## First-time setup
+
+Compose does not do these; the commands are in `README.md` ("İlk kurulum"):
+- Create `product/.env`, `order/.env` and `user/.env` (see the `.env.example` files).
+- Create the PostgreSQL databases `product` and `order`.
+- Import the `ecom-app` realm into Keycloak and create the admin user in that realm, not in `master`
+  (`KeyCloakAdminService` gets its token from `ecom-app`).
+- `keycloak.admin.client-uid` in `config/user-service.yml` is the internal id of the `oauth2-pkce` client. It matches
+  the realm export; if the client is recreated, update it.
+
 ## Running
 
 - Infrastructure only (run the services from the IDE): `docker compose up -d`
@@ -73,22 +87,31 @@ Start order matters when running from the IDE: configserver, then eureka, then t
 In Docker, compose waits for the configserver and eureka health checks.
 
 Local vs Docker:
-- On the host, each service reads `<service>/.env` (gitignored): DB credentials, `MONGO_URI` pointing
+- On the host, settings come from `<service>/.env` (gitignored): DB credentials, `MONGO_URI` pointing
   to the Docker MongoDB (`mongodb://localhost:27018/userdb`), and RabbitMQ settings for a cloud RabbitMQ.
+  Spring does not read these files itself: the IntelliJ run configurations and the smoke test script load them.
+  A plain `./mvnw spring-boot:run` starts without them.
 - The Docker stack is self-contained: compose `environment` overrides the `.env` RabbitMQ settings with
   the local `rabbitmq` container (guest/guest, vhost `/`), and `user` uses the `mongo` container.
-  MongoDB keeps its data in the `mongo_data` volume. It starts empty; the smoke test needs one user in it (seeded as `smoke-test@example.com`).
+  MongoDB keeps its data in the `mongo_data` volume. It starts empty; the smoke test needs at least one user
+  with a `keycloakId` in it. Nothing seeds one: register it with the Postman collection or `POST /api/users` on port 8082.
 
 Security rules (gateway `SecurityConfig`):
+- Roles are Keycloak client roles, read from the token claim `resource_access.oauth2-pkce.roles`.
+  The `role` field in MongoDB (`UserRole`) does not authorize anything.
+- Only the gateway checks tokens. user, product and order have no Spring Security and trust `X-User-ID`,
+  so anyone who can reach their ports directly can act as any user.
 - `GET /api/products/**`: `USER` or `PRODUCT`; product create/update/delete: `PRODUCT` only.
 - `/api/orders/**`, `/api/cart/**`: `ORDER` or `USER`.
 - `/api/users/me` and `POST /api/users`: `USER`. Everything else under `/api/users/**` is closed at the gateway (403);
   order-service and the smoke test call user-service directly.
 - `GET /actuator/health` is public; health details need a token.
-- Actuator exposure: services `health,info,prometheus`, gateway `health,info`, configserver `health,info,busrefresh`.
+- Actuator exposure: services `health,info,prometheus`, gateway `health,info`, configserver `health,info`
+  (`busrefresh` is listed too, but does not exist, see above).
 
 Docker notes:
-- Every published port is bound to `127.0.0.1`, so nothing is reachable from other machines on the network.
+- Every port in the root `docker-compose.yml` is bound to `127.0.0.1`, so nothing there is reachable from other machines.
+  The `additionals/evaluate-*` stacks are not: they publish Grafana (anonymous admin), MinIO and Loki on all interfaces.
 - The Docker MongoDB is published on host port `27018`, because `127.0.0.1:27017` belongs to the MongoDB
   installed on Windows, which the project no longer uses. Containers still use `mongo:27017`.
 - Each service has a multi-stage `Dockerfile` (JDK build stage, JRE runtime, layered jar, non-root user).
@@ -96,14 +119,29 @@ Docker notes:
 - The gateway validates tokens against issuer `localhost:8443` (what the browser sees) but fetches
   the signing keys from `keycloak:8080` (`KEYCLOAK_JWK_SET_URI`).
 
-Test data: `postman/ecom-microservices.postman_collection.json` registers a customer, creates products and runs
-the order flow through the gateway (OAuth2 with PKCE, client `oauth2-pkce`).
+Test data: `postman/ecom-microservices.postman_collection.json` registers a customer and creates products
+directly on user (8082) and product (8081), then runs the order flow through the gateway (OAuth2 with PKCE, client `oauth2-pkce`).
 
-## Build
+## Known limits
+
+Do not assume these work; the full list is in `TODO.md` and `docs/proje-kontrolu.md`.
+- `POST /api/users` needs a `USER` token, so a new customer cannot register through the gateway.
+- No timeouts on calls between services or to Keycloak. Stock is reserved while the cart is locked in a transaction.
+- If releasing stock fails it is only logged. If the reserve call fails after product-service took the stock, it is not released.
+- `OrderCreatedEvent` is sent after the commit, without an outbox: a crash in between loses it.
+- The schema is managed by `ddl-auto: update`; there are no migrations.
+- In order only `@Retry` on `addToCart` is active. Its circuit breaker and rate limiter settings are unused.
+
+## Build and test
 
 ```
-cd <service> && ./mvnw -DskipTests package
+cd <service>
+./mvnw -DskipTests package              # build only
+./mvnw verify                           # build and all tests, same as CI
+./mvnw test "-Dtest=OrderServiceTest"   # one test class
 ```
+
+On Windows PowerShell use `.\mvnw.cmd`.
 
 Tests: unit (Mockito), web layer (`@WebMvcTest`, `@WebFluxTest`) and integration (Testcontainers, Docker must be running).
 No test needs the compose stack: the `contextLoads` tests read `configserver/.../config/<app>.yml` directly instead of
@@ -115,3 +153,7 @@ CI (`.github/workflows/ci.yml`) runs `./mvnw verify` for every service on each p
 - Commit messages: conventional commits (`feat(scope): ...`, `chore: ...`).
 - Work on feature branches and merge to `main` through pull requests.
 - `logs/` and `**/.data/` are ignored; do not commit logs or local data.
+- Some classes are copied between services; change both copies together: `OrderCreatedEvent`, `OrderItemDTO`,
+  `OrderStatus` (order, notification) and `StockItem` (order, product).
+- Unused course leftovers, do not use as examples: `JWTAuthFilter`, `LoggingFilter` (gateway),
+  `RabbitMQConfiguration` (order, notification).
