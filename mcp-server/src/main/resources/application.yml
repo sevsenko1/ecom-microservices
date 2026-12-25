@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: mcp-server
+  ai:
+    mcp:
+      server:
+        name: shop
+        version: 1.0.0
+        protocol: STATELESS   # plain HTTP requests at /mcp, no session to keep
+        instructions: Search the products of an online shop and look at one of them. Prices are in Turkish lira.
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 10s   # the gateway may retry product-service before it answers
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Same two addresses as in the gateway: tokens name localhost:8443, in Docker the keys come from keycloak:8080
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8443/realms/ecom-app}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8443/realms/ecom-app/protocol/openid-connect/certs}
+
+shop:
+  gateway-url: ${GATEWAY_URL:http://localhost:8080}
+
+server:
+  port: 8085
