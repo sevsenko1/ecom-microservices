@@ -3,12 +3,15 @@ package com.ecommerce.user.service;
 
 import com.ecommerce.user.dto.UserRequest;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.*;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URI;
@@ -31,7 +34,12 @@ public class KeyCloakAdminService {
     @Value("${keycloak.admin.client-uid}")
     private String clientUid;
 
-    private final RestTemplate restTemplate=new RestTemplate();
+    private final RestClient restClient;
+
+    /** Spring Boot's builder already has the timeouts from spring.http.clients. */
+    public KeyCloakAdminService(RestClient.Builder restClientBuilder) {
+        this.restClient = restClientBuilder.build();
+    }
 
     public String getAdminAccessToken(){
         MultiValueMap<String,String> params= new LinkedMultiValueMap<>();
@@ -40,22 +48,17 @@ public class KeyCloakAdminService {
         params.add("password",adminPassword);
         params.add("grant_type","password");
 
-        HttpHeaders headers=new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-        HttpEntity<MultiValueMap<String,String>> entity=
-                new HttpEntity<>(params,headers);
         String url=keycloakServerUrl+"/realms/"+realm+"/protocol/openid-connect/token";
-        ResponseEntity<Map> response= restTemplate.postForEntity(
-                url,entity,
-                Map.class);
-        return (String) response.getBody().get("access_token");
+        Map<String,Object> response= restClient.post()
+                .uri(url)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(params)
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
+        return (String) response.get("access_token");
     }
 
     public String createUser(String token, UserRequest userRequest){
-        HttpHeaders headers=new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.setBearerAuth(token);
-
         Map<String,Object> userPayload= new HashMap<>();
         userPayload.put("username",userRequest.getUserName());
         userPayload.put("email",userRequest.getEmail());
@@ -70,11 +73,16 @@ public class KeyCloakAdminService {
 
         userPayload.put("credentials", List.of(credential));
 
-        HttpEntity<Map<String,Object>> entity=new HttpEntity<>(userPayload,headers);
         String url= keycloakServerUrl + "/admin/realms/" +realm +"/users";
         ResponseEntity<String> response;
         try {
-            response= restTemplate.postForEntity(url,entity,String.class);
+            response= restClient.post()
+                    .uri(url)
+                    .headers(headers -> headers.setBearerAuth(token))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(userPayload)
+                    .retrieve()
+                    .toEntity(String.class);
         } catch (HttpClientErrorException.Conflict | HttpClientErrorException.BadRequest e) {
             // The caller's data is at fault (taken user name or email, missing user name), so not a 500.
             throw new ResponseStatusException(e.getStatusCode(), "Keycloak refused the user", e);
@@ -93,21 +101,24 @@ public class KeyCloakAdminService {
         return path.substring(path.lastIndexOf("/") + 1);
     }
 
+    public void deleteUser(String token, String userId) {
+        String url= keycloakServerUrl + "/admin/realms/" + realm + "/users/" + userId;
+        restClient.delete()
+                .uri(url)
+                .headers(headers -> headers.setBearerAuth(token))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
     private Map<String , Object> getRealmRoleRepresentation(String token,
                                                             String roleName){
-        HttpHeaders headers=new HttpHeaders();
-        headers.setBearerAuth(token);
-
-        HttpEntity<Void> entity=new HttpEntity<>(headers);
         String url=keycloakServerUrl+ "/admin/realms/"+
                 realm+"/clients/"+clientUid+"/roles/"+roleName;
-        ResponseEntity<Map> response=restTemplate.exchange(
-            url,
-                HttpMethod.GET,
-                entity,
-                Map.class
-        );
-        return response.getBody();
+        return restClient.get()
+                .uri(url)
+                .headers(headers -> headers.setBearerAuth(token))
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
     }
 
     public void assignRealmRoleToUser(String username,
@@ -118,21 +129,16 @@ public class KeyCloakAdminService {
                 token,roleName
         );
 
-        HttpHeaders headers=new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.setBearerAuth(token);
-
-        HttpEntity<List<Map<String,Object>>> entity=
-                new HttpEntity<>(List.of(roleRep),headers);
-
         String url = keycloakServerUrl + "/admin/realms/" + realm + "/users/"
                 + userId + "/role-mappings/clients/" + clientUid;
 
-        ResponseEntity<Void> response =restTemplate.postForEntity(
-                url,
-                entity,
-                Void.class
-        );
+        ResponseEntity<Void> response =restClient.post()
+                .uri(url)
+                .headers(headers -> headers.setBearerAuth(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(List.of(roleRep))
+                .retrieve()
+                .toBodilessEntity();
         if(!response.getStatusCode().is2xxSuccessful()){
             throw new RuntimeException("Failed to assign role! "+ roleName+
                     "to user "+ username+

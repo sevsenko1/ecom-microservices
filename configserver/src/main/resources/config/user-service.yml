@@ -1,4 +1,9 @@
 spring:
+  http:
+    clients:
+      # Without these a call to a service that hangs would wait forever
+      connect-timeout: 2s
+      read-timeout: 5s
   mongodb:
     uri: ${MONGO_URI}
   rabbitmq:

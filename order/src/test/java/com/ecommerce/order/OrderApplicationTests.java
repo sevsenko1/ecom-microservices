@@ -1,18 +1,30 @@
 package com.ecommerce.order;
 
 import com.ecommerce.order.clients.ProductServiceClient;
+import com.ecommerce.order.clients.UserServiceClient;
 import com.ecommerce.order.dto.CartItemRequest;
 import com.ecommerce.order.service.CartService;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.client.ResourceAccessException;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.time.Duration;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -33,8 +45,26 @@ class OrderApplicationTests {
 	@ServiceConnection
 	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:14");
 
+	// Accepts connections but never answers, like a service that hangs
+	private static ServerSocket hangingService;
+
+	@DynamicPropertySource
+	static void userServiceHangs(DynamicPropertyRegistry registry) throws IOException {
+		hangingService = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
+		registry.add("spring.cloud.discovery.client.simple.instances.user-service[0].uri",
+				() -> "http://127.0.0.1:" + hangingService.getLocalPort());
+	}
+
+	@AfterAll
+	static void stopHangingService() throws IOException {
+		hangingService.close();
+	}
+
 	@MockitoBean
 	private ProductServiceClient productServiceClient;
+
+	@Autowired
+	private UserServiceClient userServiceClient;
 
 	@Autowired
 	private CartService cartService;
@@ -57,6 +87,15 @@ class OrderApplicationTests {
 		// Then: @Retry only works through Spring's proxy, so a unit test cannot show this
 		assertThat(added).isFalse();
 		verify(productServiceClient, times(5)).getProductDetails("1");
+	}
+
+	@Test
+	void serviceHangs_callGivesUpInsteadOfWaitingForever() {
+		// Takes about 5 seconds: it waits for the real read-timeout from order-service.yml.
+		// product-service is called through the same RestClient builder.
+		assertTimeoutPreemptively(Duration.ofSeconds(15), () ->
+				assertThatThrownBy(() -> userServiceClient.getUserDetails("keycloak-user-1"))
+						.isInstanceOf(ResourceAccessException.class));
 	}
 
 }

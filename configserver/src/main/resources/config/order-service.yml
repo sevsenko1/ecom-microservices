@@ -1,4 +1,9 @@
 spring:
+  http:
+    clients:
+      # Without these a call to a service that hangs would wait forever
+      connect-timeout: 2s
+      read-timeout: 5s
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/order
     username: ${DB_USER}
