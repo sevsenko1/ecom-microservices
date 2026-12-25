@@ -8,6 +8,7 @@ import com.ecommerce.user.model.Address;
 import com.ecommerce.user.repository.UserRepository;
 import com.ecommerce.user.model.User;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class UserService {
@@ -52,10 +54,26 @@ public class UserService {
         updateUserFromRequest(user,userRequest);
         user.setKeycloakId(keycloakUserId);
 
-        keyCloakAdminService.assignRealmRoleToUser(userRequest.getUserName(),
-                "USER", keycloakUserId);
-        userRepository.save(user);
+        try {
+            keyCloakAdminService.assignRealmRoleToUser(userRequest.getUserName(),
+                    "USER", keycloakUserId);
+            userRepository.save(user);
+        } catch (RuntimeException e) {
+            // Keycloak and MongoDB share no transaction, so undo the account by hand.
+            // Otherwise its user name and email stay taken and the customer can never register.
+            deleteKeycloakAccount(token, keycloakUserId);
+            throw e;
+        }
 
+    }
+
+    private void deleteKeycloakAccount(String token, String keycloakUserId) {
+        try {
+            keyCloakAdminService.deleteUser(token, keycloakUserId);
+        } catch (RuntimeException e) {
+            // Only logged, so that the caller still sees why the registration failed.
+            log.error("Keycloak account {} has no profile and could not be deleted, delete it by hand", keycloakUserId, e);
+        }
     }
 
     private void updateUserFromRequest(User user, UserRequest userRequest) {

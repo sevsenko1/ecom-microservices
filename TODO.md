@@ -12,7 +12,7 @@
 - [x] **Keycloak admin şifresi YAML'da.** `KEYCLOAK_ADMIN_USERNAME` / `KEYCLOAK_ADMIN_PASSWORD` ortam değişkenlerine (`user/.env`) taşındı.
 - [ ] **Keycloak admin şifresini değiştir.** Eski şifre git geçmişinde duruyor ve çok kısa (4 karakter). Keycloak'ta `ecom-app` realm'indeki admin kullanıcısının şifresini değiştir, `user/.env`'yi güncelle.
 - [x] **Her `USER` tüm kullanıcıları görüp güncelleyebiliyor.** `GET /api/users` herkesin bilgisini listeliyor, `PUT /api/users/{id}` başkasının profilini değiştirebiliyor. Kullanıcı sadece kendi profiline (`/api/users/me`, kimlik JWT'den) erişmeli; listeleme yönetici rolüne kalmalı. **Yapıldı (24 Aralık 2026):** `/api/users/me` eklendi; listeleme ve id ile erişim gateway'de herkese kapalı (yönetici rolü henüz yok).
-- [ ] **Kullanıcı kaydında yarım kalma.** Keycloak'ta kullanıcı oluşup Mongo'ya kayıt başarısız olursa (aynı e-posta artık baştan reddediliyor, ama ör. Mongo kapalıysa) Keycloak'ta sahipsiz kullanıcı kalıyor; geri alma (compensation) yok.
+- [x] **Kullanıcı kaydında yarım kalma.** Keycloak'ta kullanıcı oluşup Mongo'ya kayıt başarısız olursa (aynı e-posta artık baştan reddediliyor, ama ör. Mongo kapalıysa) Keycloak'ta sahipsiz kullanıcı kalıyor; geri alma (compensation) yok. **Yapıldı (25 Aralık 2026):** rol verme ya da profil kaydı başarısız olursa Keycloak hesabı siliniyor; silme de başarısız olursa hesabın id'si loga yazılıyor.
 - [x] **Servis portları dışarı açık.** Docker'daki bütün portlar artık `127.0.0.1`'e bağlı; ağdaki başka cihazlar ulaşamıyor.
 - [x] **E-posta tekilliği (Mongo).** Index artık oluşuyor (`auto-index-creation`), kayıt e-postayı Keycloak'tan önce kontrol ediyor, alınmış e-posta 409 dönüyor.
 - [ ] **Servisler gateway'e körü körüne güveniyor.** Bu bilgisayardan doğrudan order'a (8083) giden biri `X-User-ID`'yi hâlâ kendisi yazabilir. Kalıcı çözüm: servisler de JWT doğrulasın (ya da Docker'da servis portları hiç yayımlanmasın).
@@ -22,7 +22,8 @@
   Mongo'ya (27018) bağlanacak, veri Postman'den kayıt endpoint'i ile yeniden oluşturulacak ve istekler
   repoya Postman Collection olarak eklenecek.
   **Yapıldı (19 Aralık 2026):** yedek `C:\Users\sevke\mongo-backups\2026-12-19`; Docker Mongo'ya kalıcı volume (`mongo_data`) eklendi.
-- [ ] **Kayıt olmak için giriş gerekiyor.** Gateway `/api/users/**` için `USER` rolü istiyor, yani yeni biri gateway üzerinden kayıt olamıyor. `POST /api/users` herkese açılmalı.
+- [x] **Kayıt olmak için giriş gerekiyor.** Gateway `/api/users/**` için `USER` rolü istiyor, yani yeni biri gateway üzerinden kayıt olamıyor. `POST /api/users` herkese açılmalı. **Yapıldı (25 Aralık 2026).**
+- [ ] **Kayıt ucu kötüye kullanıma açık.** İstek sınırı ve e-posta doğrulaması yok; bir bot çok sayıda hesap açabilir.
 
 ## Öncelik 2: Kod kalitesi
 

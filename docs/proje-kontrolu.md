@@ -58,8 +58,9 @@ Düzeltilen maddeler `[x]` ile işaretli. Daha önce bilinen eksikler [TODO.md](
 
 ## 3. Dayanıklılık (hepsi koddan)
 
-- [ ] **Servisler arası çağrılarda zaman aşımı yok.** product yanıt vermezse order süresiz bekler (`RestClient`),
+- [x] **Servisler arası çağrılarda zaman aşımı yok.** product yanıt vermezse order süresiz bekler (`RestClient`),
   user → Keycloak (`RestTemplate`) için de aynı.
+  - **Düzeltildi (25 Aralık 2026):** Bağlantı için 2, cevap için 5 saniye (`spring.http.clients`, config server'daki yml dosyalarında).
 - [ ] **Stok ayırmada her hata "stok yok" gibi görünüyor.** product 400 dönse bile müşteri 409 alır; hangi ürünün
   yetmediği de söylenmez.
 - [ ] **Bir servis kapalıyken sepete ekleme 400 dönüyor**, 503 olmalı. Müşteriye "isteğin hatalı" demiş oluyoruz.
@@ -82,7 +83,8 @@ Düzeltilen maddeler `[x]` ile işaretli. Daha önce bilinen eksikler [TODO.md](
   - **Düzeltildi (24 Aralık 2026):** Yedi servis de Spring Boot 3.5.16 ve Spring Cloud 2025.0.3 kullanıyor.
 - [x] **Spring Boot 4'e geçilmeli.** 3.5'in ücretsiz desteği de Haziran 2026'da bitti. Büyük bir geçiş, ayrı bir PR olmalı.
   - **Düzeltildi (24 Aralık 2026):** Yedi servis de Spring Boot 4.2.1 ve Spring Cloud 2026.0.1 kullanıyor.
-- [ ] **`RestTemplate` kaldırılacak.** `KeyCloakAdminService` kullanıyor; `RestClient`'a geçmeli, zaman aşımı da o sırada eklenebilir.
+- [x] **`RestTemplate` kaldırılacak.** `KeyCloakAdminService` kullanıyor; `RestClient`'a geçmeli, zaman aşımı da o sırada eklenebilir.
+  - **Düzeltildi (25 Aralık 2026):** `RestClient` kullanılıyor.
 - [ ] **Bağımlılık güncellemelerini takip eden bir şey yok.** Dependabot eklenebilir.
 - [ ] **`latest` imajlar.** MongoDB (testlerde de), pgAdmin ve Zipkin sabit sürüme bağlı değil; bir gün hiçbir değişiklik
   yapmadan CI kırılabilir.
@@ -105,7 +107,7 @@ Düzeltilen maddeler `[x]` ile işaretli. Daha önce bilinen eksikler [TODO.md](
 
 ## Testlerin görmediği yerler
 
-84 test var ama şunlar test edilmiyor: `KeyCloakAdminService` (409/400 çevirisi dahil), `UserController`'ın id ile okuma uçları, gateway
+94 test var ama şunlar test edilmiyor: `KeyCloakAdminService`'in rol verme isteği, `UserController`'ın id ile okuma uçları, gateway
 rotalarının çoğu, Kafka olayının
 gerçekten gitmesi. 1. bölümdeki hatalar düzeltilirken her birine testi de yazılmalı; çoğu bu yüzden gözden kaçmış.
 

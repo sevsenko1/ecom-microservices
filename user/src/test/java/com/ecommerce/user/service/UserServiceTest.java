@@ -18,6 +18,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -142,5 +143,45 @@ class UserServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining( "409");
         verify(keyCloakAdminService, never()).createUser(any(), any());
+    }
+
+    @Test
+    void addUser_undoFailsToo_stillReportsTheFirstError() {
+        // Given: MongoDB is down, and Keycloak refuses to delete the account
+        when(keyCloakAdminService.getAdminAccessToken()).thenReturn("admin-token");
+        when(keyCloakAdminService.createUser(any(), any())).thenReturn(KEYCLOAK_ID);
+        when(userRepository.save(any())).thenThrow(new IllegalStateException("mongo is down"));
+        doThrow(new IllegalStateException("keycloak is down")).when(keyCloakAdminService).deleteUser(any(), any());
+
+        // When + Then
+        assertThatThrownBy(() -> userService.addUser(new UserRequest()))
+                .hasMessage("mongo is down");
+    }
+
+    @Test
+    void addUser_profileCannotBeSaved_deletesTheKeycloakAccount() {
+        // Given
+        when(keyCloakAdminService.getAdminAccessToken()).thenReturn("admin-token");
+        when(keyCloakAdminService.createUser(any(), any())).thenReturn( KEYCLOAK_ID);
+        when(userRepository.save(any())).thenThrow (new IllegalStateException("mongo is down"));
+
+        // When + Then
+        assertThatThrownBy(() -> userService.addUser(new UserRequest()))
+                .hasMessage( "mongo is down" );
+        verify(keyCloakAdminService).deleteUser("admin-token", KEYCLOAK_ID );
+    }
+
+    @Test
+    void addUser_everythingWorks_keepsTheKeycloakAccount() {
+        // Given
+        when(keyCloakAdminService.getAdminAccessToken()).thenReturn("admin-token");
+        when(keyCloakAdminService.createUser(any(), any())).thenReturn(KEYCLOAK_ID);
+
+        // When
+        userService.addUser (new UserRequest());
+
+        // Then
+        verify(userRepository).save(any());
+        verify(keyCloakAdminService, never() ).deleteUser(any(), any());
     }
 }

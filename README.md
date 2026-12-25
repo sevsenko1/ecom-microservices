@@ -146,7 +146,7 @@ Bütün portlar `127.0.0.1`'e bağlı, ağdaki başka cihazlar ulaşamaz. IDE'de
 
 ### API
 
-Bütün istekler gateway üzerinden (`http://localhost:8080`) ve `Authorization: Bearer <token>` ile gider.
+Bütün istekler gateway üzerinden (`http://localhost:8080`) ve `Authorization: Bearer <token>` ile gider; sadece kayıt olmak token istemez.
 
 | Metot | Adres | Rol | Açıklama |
 |---|---|---|---|
@@ -160,12 +160,12 @@ Bütün istekler gateway üzerinden (`http://localhost:8080`) ve `Authorization:
 | `DELETE` | `/api/cart/items/{productId}` | `USER`, `ORDER` | Sepetten çıkarır |
 | `GET` | `/api/orders` | `USER`, `ORDER` | Kendi siparişlerini listeler, en yenisi üstte |
 | `POST` | `/api/orders` | `USER`, `ORDER` | Sepeti siparişe çevirir |
-| `POST` | `/api/users` | `USER` | Kaydeder |
+| `POST` | `/api/users` | Herkes | Kaydeder |
 | `GET` / `PUT` | `/api/users/me` | `USER` | Kendi profilini getirir / günceller |
 
 ## Testler
 
-7 serviste toplam 84 test var ve her pull request'te GitHub Actions üzerinde çalışır.
+7 serviste toplam 94 test var ve her pull request'te GitHub Actions üzerinde çalışır.
 
 | Tür | Araç | Örnek |
 |---|---|---|
@@ -190,7 +190,7 @@ Docker açık olmalı (Testcontainers için), ama compose stack'i gerekmez. Test
 
 ## Bilinen eksikler
 
-- Gateway üzerinden kayıt olmak için token gerekiyor; kayıt ucu herkese açılmalı.
+- Kayıt ucunda istek sınırı ve e-posta doğrulaması yok.
 - Yönetici rolü yok; kullanıcıları listelemek gateway üzerinden kimseye açık değil.
 - Servisler gateway'e güveniyor, token'ı kendileri doğrulamıyor.
 
