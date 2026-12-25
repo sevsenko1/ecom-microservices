@@ -31,9 +31,9 @@
 - [x] **Girdi doğrulama.** (23 Aralık 2026) DTO'lara `@Valid` + `@NotBlank`, `@Positive` vb.; hatalar için `@RestControllerAdvice` ile tek tip hata cevabı (`ProblemDetail`).
 - [x] `ProductRequest` DTO'sunun içinde `ProductService` alanı vardı; silindi.
 - [ ] `GET /api/products/{id}` sayı olmayan id'de 500 veriyor (`Long.valueOf`); `@PathVariable Long id` olmalı.
-- [ ] Sepet `@Retry` 5 × 5 sn her hatada (404 dahil) tekrar deniyor; sadece geçici hatalarda denemeli. `attempt` sayacı thread-safe değil.
+- [ ] Sepet `@Retry` 5 × 5 sn her hatada (404 dahil) tekrar deniyor; sadece geçici hatalarda denemeli.
 - [ ] Gateway rate limiter anahtarı `getHostName()` (ters DNS sorgusu, yavaş) — `getHostAddress()` ya da kullanıcı kimliği olmalı. (Sınır 19 Aralık 2026'da saniyede 1'den 10'a çıkarıldı.)
-- [ ] Kurs kalıntıları: `JWTAuthFilter` (kullanılmıyor), `/api/products/simulate`, `UserController`'daki her seviyeden log satırları, yorum satırındaki eski kodlar.
+- [x] Kurs kalıntıları: `JWTAuthFilter` (kullanılmıyor), `/api/products/simulate`, `UserController`'daki her seviyeden log satırları, yorum satırındaki eski kodlar. **Yapıldı (25 Aralık 2026):** Silindi; iş yapmayan RabbitMQ ve Cloud Bus da kaldırıldı.
 - [ ] `OrderCreatedEvent` ve DTO'lar servisler arasında kopyalanmış; ortak bir sözleşme modülü ya da en azından sürümlü şema.
 - [ ] Sipariş kaydı ile Kafka'ya olay gönderimi aynı işlemde değil; servis arada çökerse olay kaybolur (Transactional Outbox deseni).
 - [ ] Stok ayırtma senkron HTTP ile yapılıyor; iade de başarısız olursa stok elle düzeltilmeli, zaman aşımında stoğun düşülüp düşülmediği bilinmiyor. İleride olay tabanlı saga (Kafka) ile değiştirilebilir.
