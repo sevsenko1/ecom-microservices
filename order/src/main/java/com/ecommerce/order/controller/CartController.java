@@ -5,6 +5,7 @@ import com.ecommerce.order.dto.CartItemRequest;
 import com.ecommerce.order.model.CartItem;
 import com.ecommerce.order.service.CartService;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Parameter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,7 +22,7 @@ public class CartController {
     private final CartService cartService;
 
     @PostMapping
-    public ResponseEntity<String> addToCart(@RequestHeader("X-User-ID") String userId,
+    public ResponseEntity<String> addToCart(@Parameter(hidden = true) @RequestHeader("X-User-ID") String userId,
                                          @Valid @RequestBody CartItemRequest request){
 
         if(!cartService.addToCart(userId,request)){
@@ -32,7 +33,7 @@ public class CartController {
 
     @DeleteMapping("/items/{productId}")
     public ResponseEntity<Void> removeFromCart(
-            @RequestHeader("X-User-ID") String userId,
+            @Parameter(hidden = true) @RequestHeader("X-User-ID") String userId,
             @PathVariable String productId
     ){
         boolean deleted= cartService.deleteItemFromCart(userId,productId);
@@ -43,7 +44,7 @@ public class CartController {
     }
 
     @GetMapping ()
-    public ResponseEntity<List<CartItem>> getCart(@RequestHeader("X-User-ID") String userId){
+    public ResponseEntity<List<CartItem>> getCart(@Parameter(hidden = true) @RequestHeader("X-User-ID") String userId){
         return  ResponseEntity.ok(cartService.getCart(userId));
 
 

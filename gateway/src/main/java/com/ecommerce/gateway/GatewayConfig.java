@@ -46,6 +46,13 @@ public class GatewayConfig {
                 .route("order-service", r -> r
                         .path("/api/orders/**","/api/cart/**")
                         .uri("lb://ORDER-SERVICE"))
+                // The API descriptions that Swagger UI shows (springdoc.swagger-ui.urls)
+                .route("product-docs", r -> r.path("/docs/product")
+                        .filters(f -> f.setPath("/v3/api-docs")).uri("lb://PRODUCT-SERVICE"))
+                .route("user-docs", r -> r.path("/docs/user")
+                        .filters(f -> f.setPath("/v3/api-docs")).uri("lb://USER-SERVICE"))
+                .route("order-docs", r -> r.path("/docs/order")
+                        .filters(f -> f.setPath("/v3/api-docs")).uri("lb://ORDER-SERVICE"))
                 .build();
     }
 }

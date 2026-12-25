@@ -3,6 +3,9 @@ package com.ecommerce.user.controller;
 import com.ecommerce.user.dto.UserRequest;
 import com.ecommerce.user.dto.UserResponse;
 import com.ecommerce.user.service.UserService;
+import io.swagger.v3.oas.annotations.Hidden;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +28,7 @@ public class UserController {
 
     private final UserService userService;
 
+    @Hidden // closed at the gateway, like every other hidden method here
     @GetMapping()
     public ResponseEntity<List<UserResponse>> getAllUsers() {
         return new ResponseEntity<>(userService.fetchAllUsers(), HttpStatus.OK);
@@ -32,20 +36,21 @@ public class UserController {
 
     /** The caller's own profile. The gateway sets X-User-ID from the token, so nobody can ask for someone else's. */
     @GetMapping("/me")
-    public ResponseEntity<UserResponse> getMe(@RequestHeader("X-User-ID") String keycloakId) {
+    public ResponseEntity<UserResponse> getMe(@Parameter(hidden = true) @RequestHeader("X-User-ID") String keycloakId) {
         return userService.fetchUserByKeycloakId(keycloakId)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PutMapping("/me")
-    public ResponseEntity<String> updateMe(@RequestHeader("X-User-ID") String keycloakId,
+    public ResponseEntity<String> updateMe(@Parameter(hidden = true) @RequestHeader("X-User-ID") String keycloakId,
                                            @Valid @RequestBody UserRequest updatedUserRequest) {
         if (userService.updateUserByKeycloakId(keycloakId, updatedUserRequest))
             return ResponseEntity.ok("user updated successfully!");
         return ResponseEntity.notFound().build();
     }
 
+    @Hidden
     @GetMapping("/{id}")
     public ResponseEntity<UserResponse> getUser(@PathVariable String id) {
         log.info("Request received for user: {}", id);
@@ -54,6 +59,7 @@ public class UserController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    @Hidden
     @GetMapping("/keycloak/{keycloakId}")
     public ResponseEntity<UserResponse> getUserByKeycloakId(@PathVariable String keycloakId) {
         return userService.fetchUserByKeycloakId(keycloakId)
@@ -61,12 +67,14 @@ public class UserController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    @SecurityRequirements // none: registration is public
     @PostMapping()
     public ResponseEntity<String> createUser(@Validated(UserRequest.OnCreate.class) @RequestBody UserRequest userRequest) {
         userService.addUser(userRequest);
         return ResponseEntity.ok("user added successfully!");
     }
 
+    @Hidden
     @PutMapping("/{id}")
     public ResponseEntity<String> updateUser(@PathVariable String id, @Valid @RequestBody UserRequest updatedUserRequest) {
         boolean updated = userService.updateUser(id, updatedUserRequest);

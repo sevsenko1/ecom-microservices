@@ -19,6 +19,21 @@ management:
       zipkin:
         endpoint: ${ZIPKIN_URL:http://localhost:9411/api/v2/spans}
 
+# Swagger UI: http://localhost:8080/swagger-ui.html
+springdoc:
+  swagger-ui:
+    persist-authorization: true   # otherwise choosing another API signs the user out
+    urls:
+      - name: Products
+        url: /docs/product
+      - name: Cart and orders
+        url: /docs/order
+      - name: Users
+        url: /docs/user
+    oauth:
+      client-id: oauth2-pkce
+      use-pkce-with-authorization-code-grant: true
+
 # Circuit breaker
 
 resilience4J:
