@@ -11,7 +11,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.service.annotation.GetExchange;
 
 import java.util.List;
 
@@ -32,14 +31,6 @@ public class ProductController {
     @GetMapping
     public ResponseEntity<List<ProductResponse>> getProducts(){
         return  ResponseEntity.ok(productService.getAllProducts());
-    }
-
-    @GetMapping("/simulate")
-    public ResponseEntity<String> simulateFailure(@RequestParam(defaultValue = "false")boolean fail){
-        if(fail){
-            throw new RuntimeException("Simulated failure FOR TESTING!");
-        }
-        return  ResponseEntity.ok("Product Service is OK!");
     }
 
     @GetMapping("/{id}")

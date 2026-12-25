@@ -47,8 +47,8 @@ servislerin birbirini adıyla bulmasını sağlar. İstekler servisler arasında
 | `configserver` | Merkezi ayarlar | – |
 | `eureka` | Servis kaydı | – |
 
-**Teknolojiler:** Java 21, Spring Boot 4.2, Spring Cloud 2026.0, Spring Security (OAuth2 / JWT), Keycloak, Kafka, RabbitMQ
-(Cloud Bus), PostgreSQL, MongoDB, Redis, Resilience4j, Zipkin, Docker Compose, JUnit 5, Mockito, Testcontainers,
+**Teknolojiler:** Java 21, Spring Boot 4.2, Spring Cloud 2026.0, Spring Security (OAuth2 / JWT), Keycloak, Kafka
+(Spring Cloud Stream), PostgreSQL, MongoDB, Redis, Resilience4j, Zipkin, Docker Compose, JUnit 5, Mockito, Testcontainers,
 GitHub Actions.
 
 ## Öne çıkan kararlar
@@ -60,6 +60,18 @@ GitHub Actions.
   Böylece gateway üzerinden başkası adına sipariş verilemez.
 - **Sipariş kaydedilemezse stok geri verilir.** Stok yetmezse hiçbir ürün ayrılmaz ve 409 döner.
 - **Deadlock'a karşı sabit kilit sırası.** Siparişteki ürünler her zaman id sırasıyla kilitlenir.
+
+## Mesajlaşma nasıl değişti?
+
+Sipariş olayları bugün Kafka'dan gidiyor, ama proje RabbitMQ ile başladı. Eski kod git geçmişinde duruyor:
+
+1. **RabbitMQ** ([`fd62064`](https://github.com/sevsenko1/ecom-microservices/commit/fd62064), [`e85ad6c`](https://github.com/sevsenko1/ecom-microservices/commit/e85ad6c)): `order` olayları `RabbitTemplate` ile gönderiyor,
+   `notification` `@RabbitListener` ile dinliyordu. Kod doğrudan RabbitMQ'ya bağlıydı.
+2. **Spring Cloud Stream** ([`529ee34`](https://github.com/sevsenko1/ecom-microservices/commit/529ee34)): `order`, altta hâlâ RabbitMQ varken `StreamBridge`'e geçti.
+3. **Kafka** ([`e8df3d2`](https://github.com/sevsenko1/ecom-microservices/commit/e8df3d2)): Mesaj sistemi değişti. `order` tarafında bağımlılığı ve ayarları değiştirmek yetti,
+   mesaj gönderen kod aynı kaldı. `notification` da `@RabbitListener` yerine bir `Consumer` fonksiyonuna geçti.
+
+RabbitMQ bir süre sadece Spring Cloud Bus için kaldı. Bus hiçbir ayarı yenilemediği için ikisi de projeden çıkarıldı.
 
 ## Çalıştırma
 
@@ -128,7 +140,6 @@ Servisler config server ve Eureka hazır olana kadar bekler; ilk açılış birk
 | http://localhost:8443 | Keycloak |
 | http://localhost:8761 | Eureka |
 | http://localhost:9411 | Zipkin |
-| http://localhost:15672 | RabbitMQ |
 | http://localhost:5050 | pgAdmin |
 
 Bütün portlar `127.0.0.1`'e bağlı, ağdaki başka cihazlar ulaşamaz. IDE'den çalıştırma ve bütün ortam değişkenleri

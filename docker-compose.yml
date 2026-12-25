@@ -87,21 +87,6 @@ services:
     # Restart if Kafka exits with "NodeExists" because Zookeeper still holds the old session
     restart: unless-stopped
 
-  rabbitmq:
-    container_name: rabbitmq_container
-    image: rabbitmq:3-management
-    environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
-      # Development only: let "guest" log in from other containers, not just from localhost
-      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-rabbit loopback_users []"
-    ports:
-      - "127.0.0.1:5672:5672"   # RabbitMQ Message Broker
-      - "127.0.0.1:15672:15672" # RabbitMQ Management UI (http://localhost:15672)
-    networks:
-      - backend
-    restart: unless-stopped
-
   redis:
     container_name: redis
     image: redis:7-alpine
@@ -134,14 +119,6 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:8888:8888"
-    environment:
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
-      RABBITMQ_USERNAME: guest
-      RABBITMQ_PASSWORD: guest
-      RABBITMQ_VHOST: /
-    depends_on:
-      - rabbitmq
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8888/actuator/health"]
       interval: 10s
@@ -181,17 +158,11 @@ services:
     env_file:
       - path: ./product/.env   # DB_USER, DB_PASSWORD
         required: false
-    # "environment" wins over env_file, so the RabbitMQ settings below replace any
-    # cloud RabbitMQ settings in the .env files: the Docker stack is self-contained.
+    # "environment" wins over env_file, so these addresses replace any in the .env files.
     environment: &app-env
       CONFIG_SERVER_URL: http://configserver:8888
       EUREKA_URL: http://eureka:8761/eureka/
       DB_HOST: postgres
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
-      RABBITMQ_USERNAME: guest
-      RABBITMQ_PASSWORD: guest
-      RABBITMQ_VHOST: /
       ZIPKIN_URL: http://zipkin:9411/api/v2/spans
     depends_on: &app-deps
       configserver:

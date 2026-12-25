@@ -9,3 +9,6 @@ logs/
 *.log
 *.log.*
 *.gz
+
+# IDE settings
+.idea/

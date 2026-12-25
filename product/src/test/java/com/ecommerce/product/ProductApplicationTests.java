@@ -13,8 +13,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 		// The real settings, read from the repo instead of a running config server
 		"spring.config.additional-location=file:../configserver/src/main/resources/config/product-service.yml",
 		"spring.cloud.config.enabled=false",
-		"eureka.client.enabled=false",
-		"spring.cloud.bus.enabled=false"
+		"eureka.client.enabled=false"
 })
 class ProductApplicationTests {
 

@@ -36,7 +36,6 @@ import static org.mockito.Mockito.when;
 		"spring.config.additional-location=file:../configserver/src/main/resources/config/order-service.yml",
 		"spring.cloud.config.enabled=false",
 		"eureka.client.enabled=false",
-		"spring.cloud.bus.enabled=false",
 		"resilience4j.retry.instances.retryBreaker.waitDuration=10ms"
 })
 class OrderApplicationTests {

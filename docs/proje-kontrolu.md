@@ -98,11 +98,14 @@ Düzeltilen maddeler `[x]` ile işaretli. Daha önce bilinen eksikler [TODO.md](
   - **Düzeltildi (23 Aralık 2026):** Güncellendi; `product` ve `order` için de örnek dosya eklendi.
 - [x] `README.pdf` Eylül 2026'dan kalma, eski README'nin kopyası. Silinmeli.
   - **Düzeltildi (23 Aralık 2026):** Silindi.
-- [ ] `.idea/` repoda ve IntelliJ `compiler.xml`'i sürekli değiştiriyor; her PR'a gürültü giriyor. Git'ten çıkarılabilir.
-- [ ] `realm-export-master.json` ve `realm-export-oauth2-demos.json` projede kullanılmıyor.
+- [x] `.idea/` repoda ve IntelliJ `compiler.xml`'i sürekli değiştiriyor; her PR'a gürültü giriyor. Git'ten çıkarılabilir.
+  - **Düzeltildi (25 Aralık 2026):** Git'ten çıkarıldı; dosyalar bilgisayarda duruyor.
+- [x] `realm-export-master.json` ve `realm-export-oauth2-demos.json` projede kullanılmıyor.
+  - **Düzeltildi (25 Aralık 2026):** Silindi.
 - [ ] README "bulunan her sorun inceleme kaydında" diyor, ama kayıt 4. aşamada bitiyor. Mongo, e-posta tekilliği,
   kayıt hataları (500 → 409/400), rate limit ve CI bölümleri eklenmeli.
-- [ ] Yorum satırına alınmış `RabbitMQConfiguration` sınıfları (order, notification) ve kullanılmayan `LoggingFilter`.
+- [x] Yorum satırına alınmış `RabbitMQConfiguration` sınıfları (order, notification) ve kullanılmayan `LoggingFilter`.
+  - **Düzeltildi (25 Aralık 2026):** Silindi. İş yapmayan RabbitMQ ve Cloud Bus da kaldırıldı; geçişin hikâyesi README'de.
 - [ ] Smoke test her çalışmada veritabanına yeni bir sipariş bırakıyor.
 
 ## Testlerin görmediği yerler

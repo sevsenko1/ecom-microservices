@@ -28,7 +28,6 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 		"spring.config.additional-location=file:../configserver/src/main/resources/config/user-service.yml",
 		"spring.cloud.config.enabled=false",
 		"eureka.client.enabled=false",
-		"spring.cloud.bus.enabled=false",
 		"KEYCLOAK_ADMIN_USERNAME=test",
 		"KEYCLOAK_ADMIN_PASSWORD=test"
 })

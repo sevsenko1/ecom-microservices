@@ -8,11 +8,11 @@ project with its own `mvnw` (there is no parent POM).
 
 | Service | Port | Purpose | Talks to |
 |---|---|---|---|
-| configserver | 8888 | Spring Cloud Config, `native` profile. Service configs live in `configserver/src/main/resources/config/<app>.yml` | RabbitMQ (connection only, see below) |
+| configserver | 8888 | Spring Cloud Config, `native` profile. Service configs live in `configserver/src/main/resources/config/<app>.yml` | – |
 | eureka | 8761 | Service registry | – |
 | gateway | 8080 | Spring Cloud Gateway. Routes are in `GatewayConfig.java` (not YAML); JWT resource server. Redis rate limiter, retry and Resilience4j circuit breaker on the product route only | Keycloak, Redis, Eureka |
-| user | 8082 | Users in MongoDB; registers users and assigns roles through the Keycloak Admin API (`KeyCloakAdminService`) | MongoDB, Keycloak, RabbitMQ |
-| product | 8081 | Products in PostgreSQL | PostgreSQL, RabbitMQ |
+| user | 8082 | Users in MongoDB; registers users and assigns roles through the Keycloak Admin API (`KeyCloakAdminService`) | MongoDB, Keycloak |
+| product | 8081 | Products in PostgreSQL | PostgreSQL |
 | order | 8083 | Cart and orders. Calls user/product through `@LoadBalanced` RestClient + HTTP interfaces; publishes `OrderCreatedEvent` to Kafka (`createOrder-out-0` → `order.exchange`) | PostgreSQL, Kafka, Eureka |
 | notification | – | Consumes `order.exchange` from Kafka (`orderCreated` function). No web server, so no HTTP or health endpoint (`server.port: 8084` has no effect). Does not use the config server | Kafka |
 
@@ -34,13 +34,12 @@ gateway, user, product and order import their config from the config server
 Timeouts for calls to other services and to Keycloak are `spring.http.clients.*` in the config server files. They only apply
 to Spring Boot's own `RestClient.Builder`; `RestClientConfig` in order builds its own and passes them on by hand.
 
-Config changes: restart the service to apply them. `/actuator/busrefresh` does not work: configserver has no
-Cloud Bus dependency (only user and product do), and no class uses `@RefreshScope`.
+Config changes: restart the service to apply them; there is no live refresh.
 
 ## Infrastructure
 
 - `docker-compose.yml` (root): PostgreSQL, pgAdmin, Keycloak (host port 8443 → 8080), MongoDB,
-  Zookeeper, Kafka, RabbitMQ (management UI on 15672), Redis, Zipkin (UI on 9411).
+  Zookeeper, Kafka, Redis, Zipkin (UI on 9411).
 - `additionals/evaluate-loki`, `additionals/evaluate-prometheus`: observability stacks (Loki, Prometheus, Grafana).
 - `additionals/keycloak/keycloak-backup`: Keycloak realm backup (`ecom-app`).
 
@@ -57,7 +56,6 @@ Set these to container names when running in Docker.
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` | product, order | `localhost`, `5432`, –, – |
 | `MONGO_URI` | user | – |
 | `KAFKA_BROKERS` | order, notification | `localhost:9092` |
-| `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD`, `RABBITMQ_VHOST` | configserver, user, product | `localhost`, `5672`, `guest`, `guest`, `/` |
 | `REDIS_HOST`, `REDIS_PORT` | gateway | `localhost`, `6379` |
 | `KEYCLOAK_ISSUER_URI` | gateway | `http://localhost:8443/realms/ecom-app` |
 | `KEYCLOAK_JWK_SET_URI` | gateway | `http://localhost:8443/realms/ecom-app/protocol/openid-connect/certs` |
@@ -91,11 +89,10 @@ In Docker, compose waits for the configserver and eureka health checks.
 
 Local vs Docker:
 - On the host, settings come from `<service>/.env` (gitignored): DB credentials, `MONGO_URI` pointing
-  to the Docker MongoDB (`mongodb://localhost:27018/userdb`), and RabbitMQ settings for a cloud RabbitMQ.
+  to the Docker MongoDB (`mongodb://localhost:27018/userdb`).
   Spring does not read these files itself: the IntelliJ run configurations and the smoke test script load them.
   A plain `./mvnw spring-boot:run` starts without them.
-- The Docker stack is self-contained: compose `environment` overrides the `.env` RabbitMQ settings with
-  the local `rabbitmq` container (guest/guest, vhost `/`), and `user` uses the `mongo` container.
+- The Docker stack is self-contained: compose `environment` overrides the addresses from `.env`, and `user` uses the `mongo` container.
   MongoDB keeps its data in the `mongo_data` volume. It starts empty; the smoke test needs at least one user
   with a `keycloakId` in it. Nothing seeds one: register it with the Postman collection or `POST /api/users` on port 8082.
 
@@ -109,8 +106,7 @@ Security rules (gateway `SecurityConfig`):
 - `POST /api/users` (registration) is public. `/api/users/me`: `USER`. Everything else under `/api/users/**` is closed at the gateway (403);
   order-service and the smoke test call user-service directly.
 - `GET /actuator/health` is public; health details need a token.
-- Actuator exposure: services `health,info,prometheus`, gateway `health,info`, configserver `health,info`
-  (`busrefresh` is listed too, but does not exist, see above).
+- Actuator exposure: services `health,info,prometheus`, gateway `health,info`, configserver `health,info`.
 
 Docker notes:
 - Every port in the root `docker-compose.yml` is bound to `127.0.0.1`, so nothing there is reachable from other machines.
@@ -133,7 +129,7 @@ Do not assume these work; the full list is in `TODO.md` and `docs/proje-kontrolu
 - If releasing stock fails it is only logged. If the reserve call times out after product-service took the stock, it is not released.
 - `OrderCreatedEvent` is sent after the commit, without an outbox: a crash in between loses it.
 - The schema is managed by `ddl-auto: update`; there are no migrations.
-- In order only `@Retry` on `addToCart` is active. Its circuit breaker and rate limiter settings are unused.
+- In order only `@Retry` on `addToCart` guards calls to other services; there is no circuit breaker.
 
 ## Build and test
 
@@ -158,5 +154,4 @@ CI (`.github/workflows/ci.yml`) runs `./mvnw verify` for every service on each p
 - `logs/` and `**/.data/` are ignored; do not commit logs or local data.
 - Some classes are copied between services; change both copies together: `OrderCreatedEvent`, `OrderItemDTO`,
   `OrderStatus` (order, notification) and `StockItem` (order, product).
-- Unused course leftovers, do not use as examples: `JWTAuthFilter`, `LoggingFilter` (gateway),
-  `RabbitMQConfiguration` (order, notification).
+- `.idea/` is ignored by git.
