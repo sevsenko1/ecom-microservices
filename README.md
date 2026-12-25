@@ -176,7 +176,7 @@ Bütün istekler gateway üzerinden (`http://localhost:8080`) ve `Authorization:
 
 ## Testler
 
-7 serviste toplam 94 test var ve her pull request'te GitHub Actions üzerinde çalışır.
+7 serviste toplam 106 test var ve her pull request'te GitHub Actions üzerinde çalışır.
 
 | Tür | Araç | Örnek |
 |---|---|---|

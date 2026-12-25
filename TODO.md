@@ -30,8 +30,8 @@
 - [x] **Testler.** Unit, web katmanı ve Testcontainers ile entegrasyon testleri yazılıyor; plan ve kayıt `docs/test-plani.md` dosyasında.
 - [x] **Girdi doğrulama.** (23 Aralık 2026) DTO'lara `@Valid` + `@NotBlank`, `@Positive` vb.; hatalar için `@RestControllerAdvice` ile tek tip hata cevabı (`ProblemDetail`).
 - [x] `ProductRequest` DTO'sunun içinde `ProductService` alanı vardı; silindi.
-- [ ] `GET /api/products/{id}` sayı olmayan id'de 500 veriyor (`Long.valueOf`); `@PathVariable Long id` olmalı.
-- [ ] Sepet `@Retry` 5 × 5 sn her hatada (404 dahil) tekrar deniyor; sadece geçici hatalarda denemeli.
+- [x] `GET /api/products/{id}` sayı olmayan id'de 500 veriyor (`Long.valueOf`); `@PathVariable Long id` olmalı. **Yapıldı (25 Aralık 2026):** 400 dönüyor.
+- [x] Sepet `@Retry` 5 × 5 sn her hatada (404 dahil) tekrar deniyor; sadece geçici hatalarda denemeli. **Yapıldı (25 Aralık 2026):** Sadece ulaşılamayan ya da 5xx dönen servis için, 3 kez, yarım saniye arayla.
 - [ ] Gateway rate limiter anahtarı `getHostName()` (ters DNS sorgusu, yavaş) — `getHostAddress()` ya da kullanıcı kimliği olmalı. (Sınır 19 Aralık 2026'da saniyede 1'den 10'a çıkarıldı.)
 - [x] Kurs kalıntıları: `JWTAuthFilter` (kullanılmıyor), `/api/products/simulate`, `UserController`'daki her seviyeden log satırları, yorum satırındaki eski kodlar. **Yapıldı (25 Aralık 2026):** Silindi; iş yapmayan RabbitMQ ve Cloud Bus da kaldırıldı.
 - [ ] `OrderCreatedEvent` ve DTO'lar servisler arasında kopyalanmış; ortak bir sözleşme modülü ya da en azından sürümlü şema.

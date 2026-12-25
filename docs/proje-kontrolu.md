@@ -63,9 +63,11 @@ Düzeltilen maddeler `[x]` ile işaretli. Daha önce bilinen eksikler [TODO.md](
   - **Düzeltildi (25 Aralık 2026):** Bağlantı için 2, cevap için 5 saniye (`spring.http.clients`, config server'daki yml dosyalarında).
 - [ ] **Stok ayırmada her hata "stok yok" gibi görünüyor.** product 400 dönse bile müşteri 409 alır; hangi ürünün
   yetmediği de söylenmez.
-- [ ] **Bir servis kapalıyken sepete ekleme 400 dönüyor**, 503 olmalı. Müşteriye "isteğin hatalı" demiş oluyoruz.
-- [ ] **Gateway yedek cevabı sadece `GET` için çalışır.** product kapalıyken `POST` istekleri `/fallback/products`
+- [x] **Bir servis kapalıyken sepete ekleme 400 dönüyor**, 503 olmalı. Müşteriye "isteğin hatalı" demiş oluyoruz.
+  - **Düzeltildi (25 Aralık 2026):** Sepet, sipariş ve kayıt 503 dönüyor; servis Eureka'dan silinmişse de. Sepet 3 kez, yarım saniye arayla deneniyor.
+- [x] **Gateway yedek cevabı sadece `GET` için çalışır.** product kapalıyken `POST` istekleri `/fallback/products`
   yolunda 405 alır.
+  - **Düzeltildi (25 Aralık 2026):** Yedek cevap bütün metotlar için 503.
 - [ ] **Docker'da bütün müşteriler tek rate limit paylaşıyor olabilir.** Anahtar istemci adresi; Docker arkasında herkes
   aynı adresten geliyor görünür. Kullanıcı kimliği daha doğru bir anahtar.
 - [ ] **`Order.toString()` sonsuz döngüye giriyor** (`StackOverflowError`, kanıtlandı): `Order` ile `OrderItem`
@@ -110,7 +112,7 @@ Düzeltilen maddeler `[x]` ile işaretli. Daha önce bilinen eksikler [TODO.md](
 
 ## Testlerin görmediği yerler
 
-94 test var ama şunlar test edilmiyor: `KeyCloakAdminService`'in rol verme isteği, `UserController`'ın id ile okuma uçları, gateway
+106 test var ama şunlar test edilmiyor: `KeyCloakAdminService`'in rol verme isteği, `UserController`'ın id ile okuma uçları, gateway
 rotalarının çoğu, Kafka olayının
 gerçekten gitmesi. 1. bölümdeki hatalar düzeltilirken her birine testi de yazılmalı; çoğu bu yüzden gözden kaçmış.
 
