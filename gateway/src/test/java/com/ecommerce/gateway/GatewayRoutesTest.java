@@ -31,4 +31,17 @@ class GatewayRoutesTest {
                 // Then
                 .expectStatus().isNotFound();
     }
+
+    @Test
+    void visitorWithoutAToken_canOpenSwaggerUi() {
+        webTestClient.get().uri("/swagger-ui.html")
+                .exchange()
+                .expectStatus().is3xxRedirection();
+
+        // The page asks this address which API descriptions to show
+        webTestClient.get().uri("/v3/api-docs/swagger-config")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.urls.length()").isEqualTo(3);
+    }
 }

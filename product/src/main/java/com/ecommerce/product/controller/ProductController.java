@@ -5,6 +5,7 @@ import com.ecommerce.product.dto.ProductResponse;
 import com.ecommerce.product.dto.StockChange;
 import com.ecommerce.product.dto.StockItem;
 import com.ecommerce.product.service.ProductService;
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -75,6 +76,7 @@ public class ProductController {
      * 204 if every item was reserved; 409 if any product is short, and then nothing is reserved.
      * Through the gateway this needs the PRODUCT role like every other write.
      */
+    @Hidden
     @PostMapping("/stock/reserve")
     public ResponseEntity<Void> reserveStock(@RequestBody List<StockItem> items) {
         productService.reserveStock(items);
@@ -82,6 +84,7 @@ public class ProductController {
     }
 
     /** Gives reserved stock back, e.g. when order-service could not save the order. */
+    @Hidden
     @PostMapping("/stock/release")
     public ResponseEntity<Void> releaseStock(@RequestBody List<StockItem> items) {
         productService.releaseStock(items);

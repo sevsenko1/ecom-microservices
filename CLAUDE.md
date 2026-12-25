@@ -109,6 +109,9 @@ Security rules (gateway `SecurityConfig`):
 - `POST /api/users` (registration) is public. `/api/users/me`: `USER`. Everything else under `/api/users/**` is closed at the gateway (403);
   order-service and the smoke test call user-service directly.
 - `GET /actuator/health` is public; health details need a token.
+- Swagger UI (`/swagger-ui.html`) and the API descriptions it shows are public. The gateway routes `/docs/{product,user,order}` to
+  `/v3/api-docs` of each service (`OpenApiConfig`). Mark endpoints that customers cannot call with `@Hidden`.
+  Its sign-in needs `http://localhost:8080` in the redirect URIs and web origins of the `oauth2-pkce` client; the realm export has both.
 - Actuator exposure: services `health,info,prometheus`, gateway `health,info`, configserver `health,info`.
 
 Docker notes:

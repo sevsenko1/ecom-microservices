@@ -49,7 +49,7 @@ servislerin birbirini adıyla bulmasını sağlar. İstekler servisler arasında
 
 **Teknolojiler:** Java 21, Spring Boot 4.2, Spring Cloud 2026.0, Spring Security (OAuth2 / JWT), Keycloak, Kafka
 (Spring Cloud Stream), PostgreSQL, MongoDB, Redis, Resilience4j, Zipkin, Docker Compose, JUnit 5, Mockito, Testcontainers,
-GitHub Actions.
+Swagger UI, GitHub Actions.
 
 ## Öne çıkan kararlar
 
@@ -137,6 +137,7 @@ Servisler config server ve Eureka hazır olana kadar bekler; ilk açılış birk
 | Adres | Ne |
 |---|---|
 | http://localhost:8080 | API (gateway) |
+| http://localhost:8080/swagger-ui.html | Swagger UI: bütün API, tarayıcıdan denenebilir |
 | http://localhost:8443 | Keycloak |
 | http://localhost:8761 | Eureka |
 | http://localhost:9411 | Zipkin |
@@ -157,6 +158,9 @@ Bütün portlar `127.0.0.1`'e bağlı, ağdaki başka cihazlar ulaşamaz. IDE'de
 
 ### API
 
+En kolay yol [Swagger UI](http://localhost:8080/swagger-ui.html): sağ üstten API'yi seç (**Users**, **Products**, **Cart and orders**),
+**Users → POST /api/users** ile kayıt ol, sonra **Authorize** ile Keycloak'a giriş yap (`client_secret` boş kalır).
+
 Bütün istekler gateway üzerinden (`http://localhost:8080`) ve `Authorization: Bearer <token>` ile gider; sadece kayıt olmak token istemez.
 
 | Metot | Adres | Rol | Açıklama |
@@ -176,7 +180,7 @@ Bütün istekler gateway üzerinden (`http://localhost:8080`) ve `Authorization:
 
 ## Testler
 
-7 serviste toplam 106 test var ve her pull request'te GitHub Actions üzerinde çalışır.
+7 serviste toplam 107 test var ve her pull request'te GitHub Actions üzerinde çalışır.
 
 | Tür | Araç | Örnek |
 |---|---|---|

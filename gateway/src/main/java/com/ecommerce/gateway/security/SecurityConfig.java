@@ -30,6 +30,9 @@ public class SecurityConfig {
 
                         // Liveness for Docker/monitoring; details stay hidden without a token.
                         .pathMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        // Swagger UI and the API descriptions it shows; the requests it sends still need a token.
+                        .pathMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**", "/webjars/**",
+                                "/v3/api-docs/swagger-config", "/docs/**").permitAll()
                         // Everyone signed in can browse products; only product managers can change them.
                         .pathMatchers(HttpMethod.GET, "/api/products/**").hasAnyRole("PRODUCT", "USER")
                         .pathMatchers("/api/products/**").hasRole("PRODUCT")
