@@ -14,6 +14,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClient;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -22,7 +23,6 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.time.Duration;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.Mockito.times;
@@ -68,24 +68,50 @@ class OrderApplicationTests {
 	@Autowired
 	private CartService cartService;
 
+	@Autowired
+	private RestClient.Builder restClientBuilder;
+
 	@Test
 	void contextLoads() {
 	}
 
 	@Test
-	void addToCart_productServiceDown_triesFiveTimesThenGivesUp() {
+	void addToCart_productServiceDown_triesThreeTimesThenGivesUp() {
 		// Given
-		when(productServiceClient.getProductDetails("1")).thenThrow(new RuntimeException("product-service is down"));
+		when(productServiceClient.getProductDetails("1")).thenThrow(new ResourceAccessException("product-service is down"));
+
+		// When + Then: @Retry only works through Spring's proxy, so a unit test cannot show this
+		assertThatThrownBy(() -> cartService.addToCart("keycloak-user-1", oneOf("1")))
+				.isInstanceOf(ResourceAccessException.class);
+		verify(productServiceClient, times(3)).getProductDetails("1");
+	}
+
+	@Test
+	void addToCart_errorThatWillNotPass_isNotRetried() {
+		// Given
+		when(productServiceClient.getProductDetails("1")).thenThrow(new IllegalArgumentException("a bug"));
+
+		// When + Then
+		assertThatThrownBy(() -> cartService.addToCart("keycloak-user-1", oneOf("1")))
+				.isInstanceOf(IllegalArgumentException.class);
+		verify(productServiceClient, times(1)).getProductDetails("1");
+	}
+
+	@Test
+	void serviceNotRegisteredInEureka_countsAsUnavailable() {
+		// Given: a service that Eureka does not know, e.g. because it was shut down
+		RestClient client = restClientBuilder.clone().baseUrl("http://no-such-service").build();
+
+		// When + Then: the same exception as for a service that refuses the connection
+		assertThatThrownBy(() -> client.get().uri("/").retrieve().toBodilessEntity())
+				.isInstanceOf(ResourceAccessException.class);
+	}
+
+	private static CartItemRequest oneOf(String productId) {
 		CartItemRequest request = new CartItemRequest();
-		request.setProductId("1");
+		request.setProductId(productId);
 		request.setQuantity(1);
-
-		// When
-		boolean added = cartService.addToCart("keycloak-user-1", request);
-
-		// Then: @Retry only works through Spring's proxy, so a unit test cannot show this
-		assertThat(added).isFalse();
-		verify(productServiceClient, times(5)).getProductDetails("1");
+		return request;
 	}
 
 	@Test

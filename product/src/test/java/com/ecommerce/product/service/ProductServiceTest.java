@@ -101,7 +101,7 @@ class ProductServiceTest {
         when(productRepository.findByIdAndActiveTrue(99L)).thenReturn( Optional.empty() );
 
         // When
-        Optional<ProductResponse> result = productService.getProductById("99");
+        Optional<ProductResponse> result = productService.getProductById(99L);
 
         // Then
         assertThat(result).isEmpty() ;

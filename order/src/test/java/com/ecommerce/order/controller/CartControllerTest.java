@@ -9,6 +9,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.client.ResourceAccessException;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -72,6 +73,32 @@ class CartControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.productId").exists())
                 .andExpect(jsonPath("$.errors.quantity").exists());
+    }
+
+    @Test
+    void addToCart_productIdNotANumber_returns400AndNamesTheField() throws Exception {
+        // When + Then
+        mockMvc.perform(post("/api/cart").header("X-User-ID", "kc-123")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"productId": "abc", "quantity": 1}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.productId").exists());
+    }
+
+    @Test
+    void addToCart_productServiceDown_returns503() throws Exception {
+        // Given
+        when(cartService.addToCart(any(), any())).thenThrow(new ResourceAccessException("connection refused"));
+
+        // When + Then
+        mockMvc.perform(post("/api/cart").header("X-User-ID", "kc-123")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"productId": "2", "quantity": 1}
+                                """))
+                .andExpect(status().isServiceUnavailable());
     }
 
     @Test

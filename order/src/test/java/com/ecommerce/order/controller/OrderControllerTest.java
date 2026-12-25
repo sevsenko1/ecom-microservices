@@ -6,9 +6,10 @@ import com.ecommerce.order.service.OrderService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.client.HttpServerErrorException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -55,5 +56,16 @@ class OrderControllerTest {
         // When + Then
         mockMvc.perform(post("/api/orders").header("X-User-ID", "kc-123"))
                 .andExpect(status().isBadRequest() );
+    }
+
+    @Test
+    void createOrder_productServiceFails_returns503() throws Exception {
+        // Given: product-service answers, but with a 500
+        when(orderService.createOrder("kc-123"))
+                .thenThrow(new HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR));
+
+        // When + Then
+        mockMvc.perform(post("/api/orders").header("X-User-ID", "kc-123"))
+                .andExpect(status().isServiceUnavailable());
     }
 }

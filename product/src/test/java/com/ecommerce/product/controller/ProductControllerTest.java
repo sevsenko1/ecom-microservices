@@ -68,11 +68,18 @@ class ProductControllerTest {
     @Test
     void getProductById_unknownProduct_returns404() throws Exception {
         // Given: the service finds nothing
-        when(productService.getProductById("99")).thenReturn(Optional.empty());
+        when(productService.getProductById(99L)).thenReturn(Optional.empty());
 
         // When + Then
         mockMvc.perform(get("/api/products/99"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getProductById_notANumber_returns400() throws Exception {
+        // When + Then
+        mockMvc.perform(get("/api/products/abc"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
