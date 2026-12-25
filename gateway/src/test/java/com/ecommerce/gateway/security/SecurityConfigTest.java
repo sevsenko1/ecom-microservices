@@ -120,6 +120,20 @@ class SecurityConfigTest {
                 .expectStatus().isForbidden();
     }
 
+    @Test
+    void noToken_canRegister() {
+        webTestClient.post ().uri("/api/users")
+                .exchange()
+                .expectStatus().isOk ();
+    }
+
+    @Test
+    void noToken_cannotListAllUsers() {
+        webTestClient.get().uri( "/api/users" )
+                .exchange()
+                .expectStatus().isUnauthorized();
+    }
+
     /** Stands in for the services behind the gateway: every allowed request gets 200. */
     @RestController
     static class StandInController {
@@ -128,7 +142,7 @@ class SecurityConfigTest {
             return "ok";
         }
 
-        @PostMapping({"/api/products", "/api/orders"})
+        @PostMapping({"/api/products", "/api/orders", "/api/users"})
         String post() {
             return "ok";
         }
