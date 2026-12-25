@@ -39,18 +39,12 @@ public class GatewayConfig {
                                 config.setName("ecomBreaker")
                                         .setFallbackUri("forward:/fallback/products")))
 
-//                        .filters(f->f.rewritePath("/products(?<segment>/?.*)",
-//                                "/api/products${segment}"))
                         .uri("lb://PRODUCT-SERVICE"))
                 .route("user-service", r -> r
                         .path("/api/users/**")
-//                        .filters(f->f.rewritePath("/users(?<segment>/?.*)",
-//                                "/api/users${segment}"))
                         .uri("lb://USER-SERVICE"))
                 .route("order-service", r -> r
                         .path("/api/orders/**","/api/cart/**")
-//                        .filters(f->f.rewritePath("/orders(?<segment>.*)",
-//                                "/api/${segment}"))
                         .uri("lb://ORDER-SERVICE"))
                 .build();
     }

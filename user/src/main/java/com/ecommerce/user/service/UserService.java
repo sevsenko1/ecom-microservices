@@ -24,24 +24,14 @@ import java.util.stream.Collectors;
 public class UserService {
     private final UserRepository userRepository;
     private final KeyCloakAdminService keyCloakAdminService;
-    //private Long nextId=1L;
-    //private List<User> userList=new ArrayList<>();
-
-    /*public UserService(UserRepository userRepository) { required args constructor
-        this.userRepository = userRepository;
-    }*/
-
-
 
     public List<UserResponse> fetchAllUsers(){
-       // List<User> userList= userRepository.findAll();
         return userRepository.findAll().stream()
                 .map(this :: mapToUserResponse)
                 .collect(Collectors.toList());
     }
 
     public void addUser( UserRequest userRequest){
-       // user.setId(nextId++);
         // Checked before Keycloak: once the account exists there, a failed save would leave it without a profile.
         if (userRepository.existsByEmail(userRequest.getEmail())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already registered");
@@ -104,9 +94,6 @@ public class UserService {
     }
 
     public Optional<UserResponse> fetchUser(String id) {
-        /*return userList.stream()
-                .filter(user -> user.getId().equals(id))
-                .findFirst();*/
         return userRepository.findById((id))
                 .map(this :: mapToUserResponse);
     }

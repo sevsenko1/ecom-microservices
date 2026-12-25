@@ -3,19 +3,6 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/product
     username: ${DB_USER}
     password: ${DB_PASSWORD}
-  rabbitmq:
-    host: ${RABBITMQ_HOST:localhost}
-    port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USERNAME:guest}
-    password: ${RABBITMQ_PASSWORD:guest}
-    virtual-host: ${RABBITMQ_VHOST:/}
-    connection-timeout: 30000
-
-  cloud:
-    stream:
-      bindings:
-        springCloudBusInput:
-          group: product-service-bus
 
   jpa:
     show-sql: true

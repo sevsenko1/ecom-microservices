@@ -4,12 +4,3 @@ spring:
 
   config:
     import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
-
-
-# H2 (gerekirse)
-# spring:
-#   h2:
-#     console:
-#       enabled: true
-#   datasource:
-#     url: jdbc:h2:mem:test
