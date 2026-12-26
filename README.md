@@ -9,6 +9,8 @@ Proje bir Spring Boot mikroservis kursunu takip ederek başladı. Ardından baş
 hataları düzeltildi, testler, Docker kurulumu ve CI eklendi. Bulunan her sorun, etkisi ve çözümü
 [inceleme kaydında](docs/inceleme-kaydi.md) anlatılıyor.
 
+**Projeyi baştan sona okumak için:** [proje dosyası](docs/proje-dosyasi.md) ([PDF](docs/proje-dosyasi.pdf)). Akışlar diyagramlarla, kararlar nedenleriyle anlatılıyor.
+
 ## Mimari
 
 ```mermaid
