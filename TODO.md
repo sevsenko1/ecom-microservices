@@ -51,5 +51,5 @@
 - [x] README baştan yazıldı (19 Aralık 2026): mimari diyagramı, ilk kurulum, Postman akışı, testler.
 - [x] OpenAPI/Swagger (springdoc) ile API dokümantasyonu. **Yapıldı (25 Aralık 2026):** `/swagger-ui.html`, gateway üzerinde.
 - [x] MCP server: akış diyagramı ve kararlar `docs/mcp-server.md` dosyasında (25 Aralık 2026).
-- [ ] **En sonda: proje dosyası.** Bütün sistemi baştan sona anlatan, diyagramlı bir belge (mimari, kayıt, sipariş, güvenlik ve MCP akışları, kararların nedeni). İş başvurularında proje dosyası istendiğinde verilebilmeli.
+- [x] Proje dosyası: bütün sistemi anlatan, diyagramlı belge (26 Aralık 2026): `docs/proje-dosyasi.md` ve PDF'i.
 - [ ] MCP server token'ı olduğu gibi iletiyor; doğrusu Keycloak token exchange.
